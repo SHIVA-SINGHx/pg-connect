@@ -277,7 +277,7 @@ function MessagesContent() {
 
     // Also attempt backend persistence
     if (!activeConv.id.startsWith("conv-") && !activeConv.id.startsWith("direct-")) {
-      api.messages.sendMessage(activeConv.id, text).catch(() => {});
+      api.messages.sendMessage(activeConv.id, { body: text }).catch(() => {});
     }
   };
 

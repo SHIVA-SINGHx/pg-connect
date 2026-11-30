@@ -489,7 +489,7 @@ export default function RoommatesPage() {
                   </button>
                   {isConnected && (
                     <Link
-                      href="/messages"
+                      href={`/messages?to=${encodeURIComponent(r.id)}&name=${encodeURIComponent(r.name)}&type=roommate&subtitle=${encodeURIComponent(`${r.targetArea} · ${r.matchScore}% Match`)}`}
                       className="px-3 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-xs font-bold transition-all flex items-center gap-1 shadow-xs"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
