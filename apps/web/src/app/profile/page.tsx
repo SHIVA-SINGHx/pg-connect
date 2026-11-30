@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
+import { upsertLiveRoommate, removeLiveRoommate } from "@/lib/realtime-store";
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -62,6 +63,32 @@ export default function ProfilePage() {
     e.preventDefault();
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
+
+    const userId = user?.id || "demo-roommate-aarav";
+    if (isDiscoverable) {
+      upsertLiveRoommate({
+        id: userId,
+        name: profile.name,
+        age: 25,
+        gender: "Male",
+        profession: profile.profession,
+        company: profile.company,
+        targetArea: profile.targetArea,
+        budgetMin: parseInt(profile.budgetMin) || 12000,
+        budgetMax: parseInt(profile.budgetMax) || 18000,
+        moveInDate: "Immediate",
+        matchScore: 97,
+        matchReasons: [profile.targetArea.split("/")[0].trim(), profile.diet, profile.smoking],
+        diet: profile.diet,
+        sleepSchedule: profile.sleepSchedule,
+        workMode: profile.workMode,
+        smoking: profile.smoking,
+        avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+        bio: profile.bio,
+      });
+    } else {
+      removeLiveRoommate(userId);
+    }
 
     try {
       await api.profiles.updateProfile({

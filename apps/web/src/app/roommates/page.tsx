@@ -12,6 +12,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { getCustomRoommates, subscribeRealtime } from "@/lib/realtime-store";
 
 interface RoommateCandidate {
   id: string;
@@ -142,6 +143,27 @@ export default function RoommatesPage() {
   useEffect(() => {
     let isMounted = true;
     async function loadMatches() {
+      const customRoomies: RoommateCandidate[] = getCustomRoommates().map((r) => ({
+        id: r.id,
+        name: r.name,
+        age: r.age,
+        gender: r.gender,
+        profession: r.profession,
+        company: r.company,
+        targetArea: r.targetArea,
+        budgetMin: r.budgetMin,
+        budgetMax: r.budgetMax,
+        moveInDate: r.moveInDate,
+        matchScore: r.matchScore,
+        matchReasons: r.matchReasons,
+        diet: r.diet,
+        sleepSchedule: r.sleepSchedule,
+        workMode: r.workMode,
+        smoking: r.smoking,
+        avatar: r.avatar,
+        bio: r.bio,
+      }));
+
       try {
         const res = await api.roommates.getMatches();
         if (isMounted && res && res.items && res.items.length > 0) {
@@ -165,15 +187,25 @@ export default function RoommatesPage() {
             avatar: `https://images.unsplash.com/photo-${1534528741775 + idx}?auto=format&fit=crop&w=400&q=80`,
             bio: m.candidate.bio || "Looking for a clean and friendly roommate in Gurgaon.",
           }));
-          setRoommates(mapped);
+          setRoommates([...customRoomies, ...mapped]);
+          return;
         }
       } catch {
         // Keep ROOMMATES demo list
       }
+      if (isMounted) {
+        setRoommates([...customRoomies, ...ROOMMATES]);
+      }
     }
     loadMatches();
+    const unsub = subscribeRealtime((type) => {
+      if (type === "roommates_updated") {
+        loadMatches();
+      }
+    });
     return () => {
       isMounted = false;
+      unsub();
     };
   }, []);
 

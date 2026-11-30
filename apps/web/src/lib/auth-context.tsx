@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { isSupabaseConfigured, supabase } from "./supabase";
+import { upsertLiveRoommate } from "./realtime-store";
 
 export type UserRole = "USER" | "PG_OWNER" | "ADMIN";
 
@@ -140,6 +141,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(devToken);
     localStorage.setItem("pgconnect_auth_user", JSON.stringify(demoUser));
     localStorage.setItem("pgconnect_auth_token", devToken);
+
+    if (demoUser.role === "USER") {
+      upsertLiveRoommate({
+        id: demoUser.id,
+        name: demoUser.name,
+        age: 24,
+        gender: "Male",
+        profession: "Software Developer",
+        company: "Cyber City Gurgaon",
+        targetArea: "Cyber City / Sector 22",
+        budgetMin: 10000,
+        budgetMax: 16000,
+        moveInDate: "Immediate",
+        matchScore: 96,
+        matchReasons: ["Recently Active", "Verified Account", "Cyber City"],
+        diet: "Vegetarian",
+        sleepSchedule: "Early Bird",
+        workMode: "Hybrid",
+        smoking: "Non-Smoker",
+        avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+        bio: `Hi! I'm ${demoUser.name}, looking for a clean PG or flatmate in Gurgaon.`,
+      });
+    }
   };
 
   const logout = async () => {

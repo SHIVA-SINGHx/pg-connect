@@ -13,8 +13,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { publishLivePG } from "@/lib/realtime-store";
+import { useAuth } from "@/lib/auth-context";
 
 export default function ListYourPGPage() {
+  const { user } = useAuth();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitted, setSubmitted] = useState(false);
 
@@ -45,6 +48,33 @@ export default function ListYourPGPage() {
     const twin = parseInt(formData.twinRent) || 10000;
     const minPrice = Math.min(single, twin);
 
+    const amenities: string[] = [];
+    if (formData.hasWifi) amenities.push("WiFi");
+    if (formData.mealsIncluded) amenities.push("3 Meals/Day");
+    if (formData.hasPowerBackup) amenities.push("Power Backup");
+    if (formData.hasAC) amenities.push("AC");
+
+    const newId = `pg-live-${Date.now()}`;
+    publishLivePG({
+      id: newId,
+      name: formData.name || "Gurgaon Executive PG",
+      area: formData.area,
+      price: minPrice,
+      gender: formData.gender === "Male" ? "Male" : formData.gender === "Female" ? "Female" : "Unisex",
+      sharing: ["Single", "Twin"],
+      rating: 4.9,
+      reviewsCount: 1,
+      verified: true,
+      amenities: amenities.length > 0 ? amenities : ["WiFi", "Power Backup"],
+      image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80",
+      distanceToMetro: `Near ${formData.area} Metro`,
+      ownerId: user?.id || "demo-owner-rajesh",
+      ownerName: formData.contactName || user?.name || "PG Owner",
+      status: "ACTIVE",
+      availableBeds: 9,
+      totalBeds: 15,
+    });
+
     api.owner.createListing({
       name: formData.name || "Gurgaon Executive PG",
       area: formData.area,
@@ -63,21 +93,29 @@ export default function ListYourPGPage() {
 
   if (submitted) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-16 text-center">
-        <div className="w-16 h-16 rounded-full bg-secondary-container text-secondary flex items-center justify-center mx-auto mb-4">
+      <div className="max-w-xl mx-auto px-4 py-16 text-center animate-fade-in">
+        <div className="w-16 h-16 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center mx-auto mb-4 shadow-sm">
           <CheckCircle className="w-8 h-8" />
         </div>
-        <h1 className="text-2xl font-black text-on-surface mb-2">Listing Submitted for Review!</h1>
+        <h1 className="text-2xl font-black text-on-surface mb-2">Your PG is Now Live!</h1>
         <p className="text-sm text-on-surface-variant leading-relaxed mb-6">
-          Thank you for listing <strong>{formData.name || "your PG"}</strong> in Gurgaon. Our physical verification team will review your property details and contact you at {formData.contactPhone || "+91 98765 43210"} within 24 hours.
+          <strong>{formData.name || "Your PG"}</strong> in {formData.area} has been published and is now visible in real-time to all seekers on Explore PGs and Homepage.
         </p>
-        <Link
-          href="/pgs"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-md hover:bg-primary-container transition-colors"
-        >
-          <span>Explore Live Listings</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/pgs"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-md hover:bg-primary-container transition-colors"
+          >
+            <span>View Live Listing</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link
+            href="/owner/dashboard"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-surface-subtle border border-border-subtle text-on-surface font-bold text-xs hover:bg-surface-muted transition-colors"
+          >
+            <span>Owner Dashboard</span>
+          </Link>
+        </div>
       </div>
     );
   }

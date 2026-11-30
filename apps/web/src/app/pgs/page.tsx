@@ -17,6 +17,7 @@ import {
   Heart,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { getCustomPGs, subscribeRealtime } from "@/lib/realtime-store";
 
 interface PGItem {
   id: string;
@@ -144,7 +145,25 @@ export default function PGsPage() {
 
   useEffect(() => {
     let isMounted = true;
-    async function loadPGs() {
+
+    const syncCustomAndSearch = async () => {
+      const customPGs: PGItem[] = getCustomPGs()
+        .filter((p) => p.status !== "FULL")
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          area: p.area,
+          price: p.price,
+          gender: p.gender,
+          sharing: p.sharing,
+          rating: p.rating,
+          reviewsCount: p.reviewsCount,
+          verified: p.verified,
+          amenities: p.amenities,
+          image: p.image,
+          distanceToMetro: p.distanceToMetro,
+        }));
+
       try {
         const res = await api.pgs.search({
           area: selectedArea !== "All" ? selectedArea : undefined,
@@ -168,15 +187,27 @@ export default function PGsPage() {
             image: (p.media && p.media.length > 0 && p.media[0].storage_path) || ALL_PGS[idx % ALL_PGS.length].image,
             distanceToMetro: "Near Rapid Metro Gurgaon",
           }));
-          setPgsList(mapped);
+          setPgsList([...customPGs, ...mapped]);
+          return;
         }
       } catch {
         // Fallback to ALL_PGS
       }
-    }
-    loadPGs();
+      if (isMounted) {
+        setPgsList([...customPGs, ...ALL_PGS]);
+      }
+    };
+
+    syncCustomAndSearch();
+    const unsub = subscribeRealtime((type) => {
+      if (type === "pgs_updated") {
+        syncCustomAndSearch();
+      }
+    });
+
     return () => {
       isMounted = false;
+      unsub();
     };
   }, [selectedArea, maxBudget]);
 

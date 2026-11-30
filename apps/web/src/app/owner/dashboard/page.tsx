@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
+import { getCustomPGs, subscribeRealtime, updateLivePGStatus } from "@/lib/realtime-store";
 import {
   Building2,
   Users,
@@ -115,6 +116,18 @@ export default function OwnerDashboardPage() {
   useEffect(() => {
     let isMounted = true;
     async function loadOwnerData() {
+      const customListings: OwnerListing[] = getCustomPGs().map((p) => ({
+        id: p.id,
+        name: p.name,
+        area: p.area,
+        price_from: p.price,
+        available_beds: p.availableBeds ?? 6,
+        total_beds: p.totalBeds ?? 15,
+        status: (p.status === "FULL" ? "PENDING" : p.status || "ACTIVE") as "ACTIVE" | "PENDING" | "DRAFT",
+        is_promoted: false,
+        views: 45,
+      }));
+
       try {
         const [liveListings, liveLeads] = await Promise.all([
           api.owner.getListings().catch(() => null),
@@ -122,19 +135,20 @@ export default function OwnerDashboardPage() {
         ]);
         if (isMounted) {
           if (liveListings && liveListings.length > 0) {
-            setListings(
-              liveListings.map((l) => ({
-                id: l.id,
-                name: l.name,
-                area: l.area,
-                price_from: l.price_from,
-                available_beds: l.room_types?.reduce((acc, rt) => acc + (rt.available_beds || 0), 0) || 5,
-                total_beds: l.room_types?.reduce((acc, rt) => acc + (rt.total_beds || 0), 0) || 20,
-                status: l.status as "ACTIVE" | "PENDING" | "DRAFT",
-                is_promoted: false,
-                views: 320,
-              }))
-            );
+            const apiMapped: OwnerListing[] = liveListings.map((l) => ({
+              id: l.id,
+              name: l.name,
+              area: l.area,
+              price_from: l.price_from,
+              available_beds: l.room_types?.reduce((acc, rt) => acc + (rt.available_beds || 0), 0) || 5,
+              total_beds: l.room_types?.reduce((acc, rt) => acc + (rt.total_beds || 0), 0) || 20,
+              status: l.status as "ACTIVE" | "PENDING" | "DRAFT",
+              is_promoted: false,
+              views: 320,
+            }));
+            setListings([...customListings, ...apiMapped]);
+          } else {
+            setListings([...customListings, ...SAMPLE_OWNER_LISTINGS]);
           }
           if (liveLeads && liveLeads.length > 0) {
             setLeads(
@@ -154,12 +168,20 @@ export default function OwnerDashboardPage() {
           }
         }
       } catch {
-        // Fallback to sample data
+        if (isMounted) {
+          setListings([...customListings, ...SAMPLE_OWNER_LISTINGS]);
+        }
       }
     }
     loadOwnerData();
+    const unsub = subscribeRealtime((type) => {
+      if (type === "pgs_updated") {
+        loadOwnerData();
+      }
+    });
     return () => {
       isMounted = false;
+      unsub();
     };
   }, []);
 
@@ -203,10 +225,12 @@ export default function OwnerDashboardPage() {
         <div className="p-5 rounded-2xl bg-pure-white border border-border-subtle shadow-xs flex flex-col gap-1">
           <span className="text-xs font-semibold text-on-surface-variant">Total Properties</span>
           <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-black text-on-surface">3</span>
+            <span className="text-2xl font-black text-on-surface">{listings.length}</span>
             <Building2 className="w-5 h-5 text-primary" />
           </div>
-          <span className="text-[11px] text-secondary font-medium">2 Active · 1 In Review</span>
+          <span className="text-[11px] text-secondary font-medium">
+            {listings.filter((l) => l.status === "ACTIVE").length} Active · Live Synced
+          </span>
         </div>
 
         <div className="p-5 rounded-2xl bg-pure-white border border-border-subtle shadow-xs flex flex-col gap-1">
