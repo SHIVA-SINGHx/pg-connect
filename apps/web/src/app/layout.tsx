@@ -39,7 +39,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
         />
       </head>
-      <body className="min-h-full flex flex-col bg-surface text-on-surface">
+      <body className="min-h-full flex flex-col bg-surface text-on-surface pb-16 lg:pb-0">
         <AuthProvider>
           <Suspense fallback={<div className="h-16 bg-pure-white border-b border-border-subtle" />}>
             <Navbar />

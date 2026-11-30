@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Building2,
   Users,
@@ -10,541 +11,547 @@ import {
   ShieldCheck,
   CheckCircle2,
   ArrowRight,
-  Wifi,
-  Zap,
-  Utensils,
-  Wind,
   Sparkles,
-  Heart,
+  Star,
+  Zap,
+  MessageSquare,
+  TrendingUp,
   ChevronRight,
 } from "lucide-react";
+import {
+  getCustomPGs,
+  getCustomRoommates,
+  subscribeRealtime,
+  type LivePGItem,
+  type LiveRoommateItem,
+} from "@/lib/realtime-store";
+
+const DEFAULT_FEATURED_PGS: LivePGItem[] = [
+  {
+    id: "pg-cyber-hub-1",
+    name: "Stanza Living — Cyber Hub Haven",
+    area: "Cyber City, DLF Phase 2",
+    price: 11500,
+    sharing: ["Twin", "Single"],
+    gender: "Unisex",
+    verified: true,
+    rating: 4.8,
+    reviewsCount: 38,
+    amenities: ["WiFi", "3 Meals", "Power Backup", "AC"],
+    image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80",
+    distanceToMetro: "350m from Sikanderpur Metro",
+    status: "ACTIVE",
+  },
+  {
+    id: "pg-sector-22-1",
+    name: "Urban Nest Luxury Men's PG",
+    area: "Sector 22 (Near Maruti Gate 2)",
+    price: 8500,
+    sharing: ["Twin", "Triple"],
+    gender: "Male",
+    verified: true,
+    rating: 4.6,
+    reviewsCount: 22,
+    amenities: ["WiFi", "Attached Washroom", "Power Backup"],
+    image: "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80",
+    distanceToMetro: "1.2 km from IndusInd Metro",
+    status: "ACTIVE",
+  },
+  {
+    id: "pg-udyog-vihar-1",
+    name: "Zolo Serene — Premium Co-Living",
+    area: "Udyog Vihar Phase 4",
+    price: 13200,
+    sharing: ["Single", "Twin"],
+    gender: "Female",
+    verified: true,
+    rating: 4.9,
+    reviewsCount: 47,
+    amenities: ["WiFi", "Cook + Maid", "24/7 Security", "Gym"],
+    image: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80",
+    distanceToMetro: "800m from Moulsari Ave",
+    status: "ACTIVE",
+  },
+];
+
+const DEFAULT_ROOMMATES: LiveRoommateItem[] = [
+  {
+    id: "rm-1",
+    name: "Aman Sharma",
+    age: 24,
+    gender: "Male",
+    profession: "Software Engineer",
+    company: "Zomato @ Cyber City",
+    targetArea: "Cyber City / DLF Phase 3",
+    budgetMin: 10000,
+    budgetMax: 14000,
+    moveInDate: "Immediate",
+    matchScore: 95,
+    matchReasons: ["Cyber City", "Non-smoker", "Early Bird"],
+    diet: "Vegetarian",
+    sleepSchedule: "Early Bird",
+    workMode: "Hybrid",
+    smoking: "Non-Smoker",
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+    bio: "Looking for a clean, chill flatmate to share a 2BHK or Twin PG near Cyber Hub.",
+  },
+  {
+    id: "rm-2",
+    name: "Pooja Verma",
+    age: 25,
+    gender: "Female",
+    profession: "Product Designer",
+    company: "MakeMyTrip @ DLF Phase 2",
+    targetArea: "Sector 22 / DLF Phase 2",
+    budgetMin: 12000,
+    budgetMax: 16000,
+    moveInDate: "Next 15 Days",
+    matchScore: 92,
+    matchReasons: ["Quiet hours", "Vegetarian", "WFH"],
+    diet: "Vegetarian",
+    sleepSchedule: "Night Owl",
+    workMode: "WFH",
+    smoking: "Non-Smoker",
+    avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80",
+    bio: "Seeking a calm, creative roomie. Keep common areas tidy and love cooking chai.",
+  },
+];
 
 export default function HomePage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<"pg" | "roommate">("pg");
   const [locality, setLocality] = useState("");
-  const [budget, setBudget] = useState("₹8,000 - ₹12,000");
-  const [moveDate, setMoveDate] = useState("Next 7 Days");
+  const [budget, setBudget] = useState("20000");
+  const [diet, setDiet] = useState("All");
 
-  // Roommate filter states
-  const [roommateLocality, setRoommateLocality] = useState("");
-  const [diet, setDiet] = useState("Any Diet");
-  const [schedule, setSchedule] = useState("Any Schedule");
+  const [featuredPGs, setFeaturedPGs] = useState<LivePGItem[]>(DEFAULT_FEATURED_PGS);
+  const [featuredRoommates, setFeaturedRoommates] = useState<LiveRoommateItem[]>(DEFAULT_ROOMMATES);
+
+  useEffect(() => {
+    const syncData = () => {
+      const customPGs = getCustomPGs().filter((p) => p.status !== "FULL");
+      setFeaturedPGs([...customPGs, ...DEFAULT_FEATURED_PGS].slice(0, 6));
+
+      const customRoomies = getCustomRoommates();
+      setFeaturedRoommates([...customRoomies, ...DEFAULT_ROOMMATES].slice(0, 4));
+    };
+
+    syncData();
+    return subscribeRealtime((type) => {
+      if (type === "pgs_updated" || type === "roommates_updated") {
+        syncData();
+      }
+    });
+  }, []);
 
   const popularAreas = [
-    { name: "Sector 22", count: "48 PGs", href: "/pgs?area=Sector%2022" },
-    { name: "Cyber City", count: "64 PGs", href: "/pgs?area=Cyber%20City" },
-    { name: "Udyog Vihar", count: "52 PGs", href: "/pgs?area=Udyog%20Vihar" },
-    { name: "DLF Phase 3", count: "73 PGs", href: "/pgs?area=DLF%20Phase%203" },
-    { name: "Golf Course Rd", count: "39 PGs", href: "/pgs?area=Golf%20Course%20Road" },
+    { name: "Cyber City", count: "64+ PGs", tag: "Tech Hub", href: "/pgs?area=Cyber%20City" },
+    { name: "Sector 22", count: "48+ PGs", tag: "Student & IT", href: "/pgs?area=Sector%2022" },
+    { name: "DLF Phase 3", count: "73+ PGs", tag: "Rapid Metro", href: "/pgs?area=DLF%20Phase%203" },
+    { name: "Udyog Vihar", count: "52+ PGs", tag: "Corporate", href: "/pgs?area=Udyog%20Vihar" },
+    { name: "Golf Course Rd", count: "39+ PGs", tag: "Luxury", href: "/pgs?area=Golf%20Course" },
   ];
 
-  const featuredPGs = [
-    {
-      id: "pg-1",
-      name: "Stanza Living — Cyber Hub Haven",
-      area: "Cyber City, DLF Phase 2",
-      price: "₹11,500",
-      sharing: "Twin Sharing",
-      gender: "Unisex",
-      verified: true,
-      rating: 4.8,
-      reviewsCount: 34,
-      amenities: ["High-speed WiFi", "3 Meals/Day", "Power Backup", "AC"],
-      image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "pg-2",
-      name: "Urban Nest Luxury Men's PG",
-      area: "Sector 22 (Near Maruti Gate 2)",
-      price: "₹8,500",
-      sharing: "Triple / Twin Sharing",
-      gender: "Male Only",
-      verified: true,
-      rating: 4.6,
-      reviewsCount: 22,
-      amenities: ["High-speed WiFi", "Attached Washroom", "Power Backup"],
-      image: "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "pg-3",
-      name: "Zolo Serene — Premium Co-Living",
-      area: "Udyog Vihar Phase 4",
-      price: "₹13,200",
-      sharing: "Single / Twin Sharing",
-      gender: "Female Only",
-      verified: true,
-      rating: 4.9,
-      reviewsCount: 47,
-      amenities: ["WiFi", "Cook + Maid", "24/7 Security", "Gym Access"],
-      image: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80",
-    },
-  ];
-
-  const roommateMatches = [
-    {
-      id: "rm-1",
-      name: "Aman Sharma",
-      age: 24,
-      role: "Software Engineer @ Cyber City",
-      matchScore: 95,
-      budget: "₹10,000 - ₹14,000/mo",
-      targetArea: "Cyber City / DLF Phase 3",
-      habits: ["Non-smoker", "Vegetarian", "Early Bird (7 AM)"],
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
-    },
-    {
-      id: "rm-2",
-      name: "Pooja Verma",
-      age: 25,
-      role: "Product Designer @ Udyog Vihar",
-      matchScore: 91,
-      budget: "₹12,000 - ₹16,000/mo",
-      targetArea: "Sector 22 / Cyber Hub",
-      habits: ["Non-smoker", "Tea Enthusiast", "Quiet after 11 PM"],
-      avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80",
-    },
-  ];
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (activeTab === "pg") {
+      const params = new URLSearchParams();
+      if (locality.trim()) params.set("q", locality.trim());
+      if (budget) params.set("maxBudget", budget);
+      router.push(`/pgs?${params.toString()}`);
+    } else {
+      const params = new URLSearchParams();
+      if (locality.trim()) params.set("q", locality.trim());
+      if (diet !== "All") params.set("diet", diet);
+      router.push(`/roommates?${params.toString()}`);
+    }
+  };
 
   return (
-    <main className="w-full flex flex-col">
-      {/* 1. Hero Section */}
-      <section className="relative px-4 sm:px-6 lg:px-8 pt-10 pb-16 bg-gradient-to-b from-primary-fixed/20 via-surface to-surface overflow-hidden">
-        {/* Glow circles */}
-        <div className="absolute -top-12 -right-12 w-96 h-96 bg-primary-container/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-1/2 -left-16 w-80 h-80 bg-secondary-container/20 rounded-full blur-2xl pointer-events-none" />
-
-        <div className="max-w-4xl mx-auto flex flex-col items-center text-center gap-6 relative z-10">
-          {/* Tagline Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed text-xs font-bold shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
-            Gurgaon&apos;s Roommate &amp; PG Matchmaker
+    <main className="w-full flex flex-col overflow-x-hidden">
+      {/* 1. Aesthetic Hero Section */}
+      <section className="relative px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:pt-14 sm:pb-24 hero-glow hero-pattern">
+        <div className="max-w-5xl mx-auto flex flex-col items-center text-center gap-6 animate-fade-in">
+          {/* Live Indicator Pill */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-pure-white/90 border border-primary/20 shadow-xs text-xs font-bold text-primary">
+            <span className="w-2 h-2 rounded-full bg-secondary animate-pulse-glow" />
+            <span>Gurgaon&apos;s #1 Zero-Brokerage PG &amp; Roommate Platform</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-on-surface tracking-tight leading-tight">
-            Find your space.{" "}
-            <span className="text-primary block sm:inline">Find your people.</span>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-on-surface tracking-tight leading-[1.12]">
+            Find your{" "}
+            <span className="bg-gradient-to-r from-primary via-primary-container to-secondary bg-clip-text text-transparent">
+              ideal space
+            </span>
+            .<br className="hidden sm:block" /> Meet your{" "}
+            <span className="bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent">
+              people
+            </span>
+            .
           </h1>
 
-          <p className="max-w-2xl text-base sm:text-lg text-on-surface-variant leading-relaxed">
-            Discover verified PGs that fit your budget and connect with compatible roommates in Gurgaon without broker fees.
+          <p className="max-w-2xl text-sm sm:text-base lg:text-lg text-on-surface-variant leading-relaxed">
+            Discover physically verified PGs across Cyber City, Sector 22 &amp; DLF Phases, and match with compatible roommates in real-time.
           </p>
 
-          {/* Search Card Box */}
-          <div className="w-full max-w-2xl bg-pure-white rounded-2xl shadow-xl border border-border-subtle p-4 sm:p-6 text-left">
-            {/* Tab switchers */}
-            <div className="grid grid-cols-2 p-1.5 bg-surface-muted rounded-xl mb-4">
+          {/* Glass Search Box */}
+          <form
+            onSubmit={handleSearch}
+            className="w-full max-w-3xl glass-panel rounded-3xl shadow-xl p-3 sm:p-5 text-left mt-2"
+          >
+            {/* Tabs */}
+            <div className="inline-grid grid-cols-2 p-1 bg-surface-subtle rounded-2xl mb-4 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setActiveTab("pg")}
-                className={`py-2.5 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all duration-200 ${
                   activeTab === "pg"
-                    ? "bg-primary text-on-primary shadow-xs"
+                    ? "bg-pure-white text-primary shadow-sm"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <Building2 className="w-4 h-4" />
-                <span>Find PG</span>
+                <span>Find Verified PG</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("roommate")}
-                className={`py-2.5 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all duration-200 ${
                   activeTab === "roommate"
-                    ? "bg-primary text-on-primary shadow-xs"
+                    ? "bg-pure-white text-primary shadow-sm"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <Users className="w-4 h-4" />
-                <span>Find Roommates</span>
+                <span>Find Roommate</span>
               </button>
             </div>
 
-            {/* Form Find PG */}
-            {activeTab === "pg" ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  window.location.href = `/pgs?area=${encodeURIComponent(locality || "Sector 22")}`;
-                }}
-                className="flex flex-col gap-3"
-              >
-                <div className="bg-surface-subtle p-3 rounded-xl border border-border-subtle flex items-center gap-3">
-                  <MapPin className="w-5 h-5 text-primary shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <label className="block text-xs font-semibold text-on-surface-variant">
-                      Locality / Tech Park
-                    </label>
-                    <input
-                      type="text"
-                      value={locality}
-                      onChange={(e) => setLocality(e.target.value)}
-                      placeholder="Sector 22, Cyber City, Udyog Vihar..."
-                      className="w-full bg-transparent text-sm font-medium text-on-surface placeholder:text-outline focus:outline-none"
-                    />
-                  </div>
-                </div>
+            {/* Inputs Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div className="sm:col-span-6 relative">
+                <MapPin className="w-4 h-4 text-primary absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={locality}
+                  onChange={(e) => setLocality(e.target.value)}
+                  placeholder={
+                    activeTab === "pg"
+                      ? "Search Cyber City, Sector 22, DLF Phase 3..."
+                      : "Target area, company, or lifestyle..."
+                  }
+                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-surface-subtle/80 border border-border-subtle text-xs sm:text-sm font-medium text-on-surface focus:outline-none focus:border-primary focus:bg-pure-white transition-all"
+                />
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="bg-surface-subtle p-3 rounded-xl border border-border-subtle">
-                    <label className="block text-xs font-semibold text-on-surface-variant">
-                      Max Budget
-                    </label>
-                    <select
-                      value={budget}
-                      onChange={(e) => setBudget(e.target.value)}
-                      className="w-full bg-transparent text-sm font-medium text-on-surface focus:outline-none cursor-pointer mt-0.5"
-                    >
-                      <option>Up to ₹8,000</option>
-                      <option>₹8,000 - ₹12,000</option>
-                      <option>₹12,000 - ₹18,000</option>
-                      <option>₹18,000+</option>
-                    </select>
-                  </div>
-                  <div className="bg-surface-subtle p-3 rounded-xl border border-border-subtle">
-                    <label className="block text-xs font-semibold text-on-surface-variant">
-                      Move-in Date
-                    </label>
-                    <select
-                      value={moveDate}
-                      onChange={(e) => setMoveDate(e.target.value)}
-                      className="w-full bg-transparent text-sm font-medium text-on-surface focus:outline-none cursor-pointer mt-0.5"
-                    >
-                      <option>Immediately</option>
-                      <option>Next 7 Days</option>
-                      <option>This Month</option>
-                      <option>Flexible</option>
-                    </select>
-                  </div>
-                </div>
+              <div className="sm:col-span-3">
+                {activeTab === "pg" ? (
+                  <select
+                    value={budget}
+                    onChange={(e) => setBudget(e.target.value)}
+                    className="w-full px-3.5 py-3 rounded-2xl bg-surface-subtle/80 border border-border-subtle text-xs sm:text-sm font-semibold text-on-surface focus:outline-none focus:border-primary"
+                  >
+                    <option value="10000">Under ₹10,000</option>
+                    <option value="15000">Under ₹15,000</option>
+                    <option value="20000">Under ₹20,000</option>
+                    <option value="30000">Any Budget</option>
+                  </select>
+                ) : (
+                  <select
+                    value={diet}
+                    onChange={(e) => setDiet(e.target.value)}
+                    className="w-full px-3.5 py-3 rounded-2xl bg-surface-subtle/80 border border-border-subtle text-xs sm:text-sm font-semibold text-on-surface focus:outline-none focus:border-primary"
+                  >
+                    <option value="All">Any Diet</option>
+                    <option value="Vegetarian">Vegetarian</option>
+                    <option value="Non-Vegetarian">Non-Vegetarian</option>
+                  </select>
+                )}
+              </div>
 
+              <div className="sm:col-span-3">
                 <button
                   type="submit"
-                  className="mt-2 w-full py-3.5 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-primary to-primary-container hover:shadow-lg text-on-primary text-xs sm:text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-all duration-200 cursor-pointer"
                 >
                   <Search className="w-4 h-4" />
-                  <span>Search Verified PGs</span>
+                  <span>Explore</span>
                 </button>
-              </form>
-            ) : (
-              /* Form Find Roommates */
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  window.location.href = `/roommates?area=${encodeURIComponent(roommateLocality || "Cyber City")}`;
-                }}
-                className="flex flex-col gap-3"
-              >
-                <div className="bg-surface-subtle p-3 rounded-xl border border-border-subtle flex items-center gap-3">
-                  <MapPin className="w-5 h-5 text-secondary shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <label className="block text-xs font-semibold text-on-surface-variant">
-                      Target Area
-                    </label>
-                    <input
-                      type="text"
-                      value={roommateLocality}
-                      onChange={(e) => setRoommateLocality(e.target.value)}
-                      placeholder="e.g. DLF Phase 3, Cyber City..."
-                      className="w-full bg-transparent text-sm font-medium text-on-surface placeholder:text-outline focus:outline-none"
-                    />
-                  </div>
-                </div>
+              </div>
+            </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="bg-surface-subtle p-3 rounded-xl border border-border-subtle">
-                    <label className="block text-xs font-semibold text-on-surface-variant">
-                      Diet Preference
-                    </label>
-                    <select
-                      value={diet}
-                      onChange={(e) => setDiet(e.target.value)}
-                      className="w-full bg-transparent text-sm font-medium text-on-surface focus:outline-none cursor-pointer mt-0.5"
-                    >
-                      <option>Any Diet</option>
-                      <option>Pure Vegetarian</option>
-                      <option>Non-Vegetarian OK</option>
-                    </select>
-                  </div>
-                  <div className="bg-surface-subtle p-3 rounded-xl border border-border-subtle">
-                    <label className="block text-xs font-semibold text-on-surface-variant">
-                      Daily Routine
-                    </label>
-                    <select
-                      value={schedule}
-                      onChange={(e) => setSchedule(e.target.value)}
-                      className="w-full bg-transparent text-sm font-medium text-on-surface focus:outline-none cursor-pointer mt-0.5"
-                    >
-                      <option>Any Schedule</option>
-                      <option>Early Bird (Morning)</option>
-                      <option>Night Owl (Evening shifts)</option>
-                      <option>Regular 9-to-6</option>
-                    </select>
-                  </div>
-                </div>
-
+            {/* Quick Chips */}
+            <div className="flex flex-wrap items-center gap-2 mt-3.5 pt-3 border-t border-border-subtle/60">
+              <span className="text-[11px] font-bold text-on-surface-variant">Popular:</span>
+              {["Cyber City", "Sector 22", "DLF Phase 3", "Udyog Vihar"].map((area) => (
                 <button
-                  type="submit"
-                  className="mt-2 w-full py-3.5 rounded-xl bg-secondary hover:bg-secondary/90 text-on-secondary font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  key={area}
+                  type="button"
+                  onClick={() => setLocality(area)}
+                  className="px-2.5 py-1 rounded-full bg-surface-subtle hover:bg-primary-fixed/50 text-[11px] font-semibold text-on-surface-variant hover:text-primary transition-colors"
                 >
-                  <Users className="w-4 h-4" />
-                  <span>Find Compatible Roommates</span>
+                  {area}
                 </button>
-              </form>
-            )}
-          </div>
-
-          {/* Quick Locality Links */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
-            <span className="text-xs text-on-surface-variant font-medium">
-              Popular areas:
-            </span>
-            {popularAreas.map((area) => (
-              <Link
-                key={area.name}
-                href={area.href}
-                className="px-3 py-1 rounded-full bg-pure-white hover:bg-surface-muted text-xs font-medium text-on-surface border border-border-subtle shadow-2xs hover:border-primary transition-all flex items-center gap-1.5"
-              >
-                <span>{area.name}</span>
-                <span className="text-[10px] text-on-surface-variant bg-surface-muted px-1.5 py-0.2 rounded-full">
-                  {area.count}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Value Props / Trust Indicators */}
-      <section className="border-y border-border-subtle bg-pure-white py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="flex items-center gap-4 p-2">
-              <div className="w-12 h-12 rounded-2xl bg-primary-fixed/50 flex items-center justify-center text-primary shrink-0">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-on-surface">100% Zero Brokerage</h4>
-                <p className="text-xs text-on-surface-variant">Connect directly with owners &amp; verified flatmates</p>
-              </div>
+              ))}
             </div>
-            <div className="flex items-center gap-4 p-2">
-              <div className="w-12 h-12 rounded-2xl bg-secondary-container/40 flex items-center justify-center text-secondary shrink-0">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-on-surface">AI Roommate Scoring</h4>
-                <p className="text-xs text-on-surface-variant">Deterministic match based on budget, routine, and lifestyle</p>
-              </div>
+          </form>
+
+          {/* Trust Metrics */}
+          <div className="grid grid-cols-3 gap-4 sm:gap-10 pt-4 text-center">
+            <div>
+              <div className="text-xl sm:text-2xl font-black text-on-surface">1,200+</div>
+              <div className="text-[11px] sm:text-xs font-medium text-on-surface-variant">Verified Beds</div>
             </div>
-            <div className="flex items-center gap-4 p-2">
-              <div className="w-12 h-12 rounded-2xl bg-primary-fixed/30 flex items-center justify-center text-primary shrink-0">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-on-surface">Physically Verified PGs</h4>
-                <p className="text-xs text-on-surface-variant">Real photographs, transparent pricing, verified facilities</p>
-              </div>
+            <div>
+              <div className="text-xl sm:text-2xl font-black text-primary">0%</div>
+              <div className="text-[11px] sm:text-xs font-medium text-on-surface-variant">Brokerage Fee</div>
+            </div>
+            <div>
+              <div className="text-xl sm:text-2xl font-black text-secondary">94%</div>
+              <div className="text-[11px] sm:text-xs font-medium text-on-surface-variant">Match Accuracy</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Featured Verified PGs */}
-      <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-        <div className="flex items-end justify-between mb-8">
+      {/* 2. Popular Gurgaon Hubs */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+        <div className="flex items-center justify-between mb-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary uppercase tracking-wider mb-1">
-              <Building2 className="w-4 h-4" />
-              Gurgaon Hotspots
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-on-surface">
-              Featured Verified PGs
-            </h2>
+            <h2 className="text-xl sm:text-2xl font-black text-on-surface">Popular Gurgaon Hubs</h2>
+            <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
+              High-demand neighborhoods near Rapid Metro &amp; corporate parks
+            </p>
           </div>
           <Link
             href="/pgs"
-            className="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:text-primary-container transition-colors"
+            className="text-xs sm:text-sm font-bold text-primary hover:underline flex items-center gap-1"
           >
-            <span>View All PGs</span>
+            <span>View all</span>
             <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {featuredPGs.map((pg) => (
-            <div
-              key={pg.id}
-              className="bg-pure-white rounded-2xl border border-border-subtle shadow-xs hover:shadow-lg transition-all overflow-hidden flex flex-col group"
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+          {popularAreas.map((area) => (
+            <Link
+              key={area.name}
+              href={area.href}
+              className="group p-4 rounded-2xl bg-pure-white border border-border-subtle card-shine flex flex-col justify-between gap-3"
             >
-              {/* Image banner */}
-              <div className="relative h-48 w-full overflow-hidden bg-surface-muted">
-                <img
-                  src={pg.image}
-                  alt={pg.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-                <div className="absolute top-3 left-3 flex gap-2">
-                  <span className="px-2.5 py-1 rounded-full bg-secondary text-on-secondary text-[10px] font-bold shadow-xs">
-                    VERIFIED
-                  </span>
-                  <span className="px-2.5 py-1 rounded-full bg-pure-white/90 backdrop-blur-xs text-on-surface text-[10px] font-bold shadow-xs">
-                    {pg.gender}
-                  </span>
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 rounded-xl bg-primary-fixed/60 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors">
+                  <MapPin className="w-4 h-4" />
                 </div>
-                <div className="absolute bottom-3 right-3 px-2 py-1 rounded-lg bg-pure-white/90 backdrop-blur-xs text-xs font-bold text-on-surface shadow-xs">
-                  ⭐ {pg.rating} ({pg.reviewsCount})
-                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-subtle text-on-surface-variant">
+                  {area.tag}
+                </span>
               </div>
-
-              {/* Details */}
-              <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                <div>
-                  <div className="flex items-baseline justify-between mb-1">
-                    <h3 className="font-bold text-base text-on-surface group-hover:text-primary transition-colors line-clamp-1">
-                      {pg.name}
-                    </h3>
-                  </div>
-                  <div className="flex items-center gap-1 text-xs text-on-surface-variant mb-3">
-                    <MapPin className="w-3.5 h-3.5 text-outline" />
-                    <span>{pg.area}</span>
-                  </div>
-
-                  {/* Amenities tags */}
-                  <div className="flex flex-wrap gap-1.5 mb-2">
-                    {pg.amenities.map((amenity) => (
-                      <span
-                        key={amenity}
-                        className="px-2 py-0.5 rounded-md bg-surface-subtle text-[11px] text-on-surface-variant font-medium border border-border-subtle"
-                      >
-                        {amenity}
-                      </span>
-                    ))}
-                  </div>
+              <div>
+                <div className="font-bold text-sm text-on-surface group-hover:text-primary transition-colors">
+                  {area.name}
                 </div>
-
-                {/* Price and CTA */}
-                <div className="pt-4 border-t border-border-subtle flex items-center justify-between">
-                  <div>
-                    <span className="text-lg font-black text-primary">{pg.price}</span>
-                    <span className="text-xs text-on-surface-variant">/mo</span>
-                    <p className="text-[11px] text-on-surface-variant">{pg.sharing}</p>
-                  </div>
-                  <Link
-                    href={`/pgs/${pg.id}`}
-                    className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-xs font-bold shadow-2xs hover:shadow-sm transition-all"
-                  >
-                    View Details
-                  </Link>
-                </div>
+                <div className="text-xs text-on-surface-variant font-medium mt-0.5">{area.count}</div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* 4. Roommate Match Spotlight */}
-      <section className="py-14 bg-surface-subtle border-t border-border-subtle">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-8">
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-secondary uppercase tracking-wider mb-1">
-                <Users className="w-4 h-4" />
-                Compatibility Engine
+      {/* 3. Live Featured PGs */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-secondary uppercase tracking-wider mb-1">
+              <Zap className="w-3.5 h-3.5" />
+              Live Updated Inventory
+            </div>
+            <h2 className="text-xl sm:text-2xl font-black text-on-surface">Featured Verified PGs</h2>
+          </div>
+          <Link
+            href="/pgs"
+            className="text-xs sm:text-sm font-bold text-primary hover:underline flex items-center gap-1"
+          >
+            <span>Explore all properties</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          {featuredPGs.map((pg) => (
+            <Link
+              key={pg.id}
+              href={`/pgs/${pg.id}`}
+              className="group bg-pure-white rounded-2xl border border-border-subtle overflow-hidden card-shine flex flex-col"
+            >
+              <div className="relative h-48 overflow-hidden bg-surface-muted">
+                <img
+                  src={pg.image}
+                  alt={pg.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                <div className="absolute top-3 left-3 flex gap-1.5">
+                  {pg.verified && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-pure-white/95 backdrop-blur-xs text-[11px] font-bold text-secondary shadow-xs">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Verified
+                    </span>
+                  )}
+                  <span className="px-2.5 py-1 rounded-full bg-inverse-surface/80 backdrop-blur-xs text-pure-white text-[11px] font-bold">
+                    {pg.gender}
+                  </span>
+                </div>
+                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-pure-white">
+                  <div className="text-lg font-black">
+                    ₹{pg.price.toLocaleString()}
+                    <span className="text-xs font-normal opacity-80">/mo</span>
+                  </div>
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/40 backdrop-blur-xs text-xs font-bold">
+                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                    <span>{pg.rating}</span>
+                  </div>
+                </div>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-on-surface">
-                Compatible Roommate Matches
+
+              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <h3 className="font-bold text-base text-on-surface group-hover:text-primary transition-colors line-clamp-1">
+                    {pg.name}
+                  </h3>
+                  <p className="text-xs text-on-surface-variant flex items-center gap-1 mt-1">
+                    <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+                    <span className="truncate">{pg.area}</span>
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {pg.amenities.slice(0, 3).map((a) => (
+                    <span
+                      key={a}
+                      className="px-2 py-0.5 rounded-md bg-surface-subtle text-[11px] font-medium text-on-surface-variant"
+                    >
+                      {a}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Compatible Roommates (Live Synced) */}
+      <section className="bg-surface-subtle/60 border-y border-border-subtle/70 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary uppercase tracking-wider mb-1">
+                <Sparkles className="w-3.5 h-3.5" />
+                Live Roommate Pool
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black text-on-surface">
+                Compatible Roommates Nearby
               </h2>
             </div>
             <Link
               href="/roommates"
-              className="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-secondary hover:text-secondary/80 transition-colors"
+              className="text-xs sm:text-sm font-bold text-primary hover:underline flex items-center gap-1"
             >
-              <span>Explore All Roommates</span>
-              <ChevronRight className="w-4 h-4" />
+              <span>Browse all matches</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {roommateMatches.map((match) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            {featuredRoommates.map((rm) => (
               <div
-                key={match.id}
-                className="bg-pure-white rounded-2xl border border-border-subtle p-5 shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row gap-5"
+                key={rm.id}
+                className="bg-pure-white rounded-2xl border border-border-subtle p-5 card-shine flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between"
               >
-                <div className="relative shrink-0">
+                <div className="flex items-start gap-4">
                   <img
-                    src={match.avatar}
-                    alt={match.name}
-                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover ring-2 ring-border-subtle"
+                    src={rm.avatar}
+                    alt={rm.name}
+                    className="w-14 h-14 rounded-2xl object-cover border border-border-subtle shrink-0"
                   />
-                  <div className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-secondary text-on-secondary text-xs font-black shadow-xs">
-                    {match.matchScore}% Match
-                  </div>
-                </div>
-
-                <div className="flex-1 flex flex-col justify-between gap-3">
                   <div>
-                    <h3 className="font-bold text-lg text-on-surface">
-                      {match.name}, <span className="text-sm font-medium text-on-surface-variant">{match.age}</span>
-                    </h3>
-                    <p className="text-xs text-primary font-semibold mb-2">
-                      {match.role}
-                    </p>
-                    <div className="flex items-center gap-1 text-xs text-on-surface-variant mb-2">
-                      <MapPin className="w-3.5 h-3.5 text-outline" />
-                      <span>{match.targetArea}</span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {match.habits.map((h) => (
-                        <span
-                          key={h}
-                          className="px-2 py-0.5 rounded-md bg-surface-muted text-[11px] font-medium text-on-surface-variant"
-                        >
-                          {h}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-bold text-base text-on-surface">{rm.name}</h3>
+                      <span className="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-[11px] font-bold">
+                        {rm.matchScore}% Match
+                      </span>
+                      {rm.isNew && (
+                        <span className="px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-[10px] font-bold">
+                          NEW
                         </span>
-                      ))}
+                      )}
                     </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-border-subtle flex items-center justify-between">
-                    <div>
-                      <span className="text-xs text-on-surface-variant">Budget:</span>{" "}
-                      <span className="text-xs font-bold text-on-surface">{match.budget}</span>
-                    </div>
-                    <Link
-                      href={`/roommates/${match.id}`}
-                      className="px-3.5 py-1.5 rounded-lg bg-surface-container hover:bg-primary hover:text-on-primary text-primary text-xs font-bold transition-all"
-                    >
-                      Connect
-                    </Link>
+                    <p className="text-xs text-on-surface-variant font-medium mt-0.5">
+                      {rm.profession} · {rm.company}
+                    </p>
+                    <p className="text-xs text-primary font-semibold mt-1">
+                      {rm.targetArea} · ₹{(rm.budgetMin / 1000).toFixed(0)}k-{(rm.budgetMax / 1000).toFixed(0)}k/mo
+                    </p>
                   </div>
                 </div>
+
+                <Link
+                  href={`/messages?to=${encodeURIComponent(rm.id)}&name=${encodeURIComponent(rm.name)}&type=roommate&subtitle=${encodeURIComponent(`${rm.targetArea} · ${rm.matchScore}% Match`)}`}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-primary-fixed/50 hover:bg-primary text-primary hover:text-on-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shrink-0"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Chat Now</span>
+                </Link>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 5. Owner Call To Action */}
-      <section className="bg-primary text-on-primary py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
-          <div className="flex flex-col gap-2 max-w-xl">
-            <span className="text-xs font-extrabold tracking-widest text-primary-fixed uppercase">
-              For Property Owners in Gurgaon
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-black">
-              List Your PG &amp; Reach 10,000+ Verified Tenants
-            </h3>
-            <p className="text-sm text-primary-fixed leading-relaxed">
-              Zero commission, verified student &amp; corporate tenant inquiries, complete control over your property listing.
+      {/* 5. PG Owner Banner CTA */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
+        <div className="rounded-3xl bg-gradient-to-br from-inverse-surface via-slate-900 to-primary-on-fixed p-6 sm:p-10 text-pure-white flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl relative overflow-hidden">
+          <div className="relative z-10 max-w-xl">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-bold text-primary-fixed mb-3">
+              <TrendingUp className="w-3.5 h-3.5" />
+              For PG &amp; Co-Living Owners
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black leading-tight">
+              Own a PG in Gurgaon? Fill beds 3x faster with zero commission.
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+              Publish your property in 2 minutes. It goes live instantly to thousands of verified Cyber City &amp; Sector 22 professionals.
             </p>
+            <div className="flex flex-wrap gap-3 mt-5">
+              <Link
+                href="/list-your-pg"
+                className="px-5 py-3 rounded-xl bg-pure-white text-on-surface font-bold text-xs sm:text-sm hover:bg-primary-fixed transition-colors inline-flex items-center gap-2"
+              >
+                <span>List Your PG Free</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/owner/dashboard"
+                className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-pure-white font-bold text-xs sm:text-sm transition-colors"
+              >
+                Open Owner Portal
+              </Link>
+            </div>
           </div>
-          <Link
-            href="/list-your-pg"
-            className="px-6 py-3.5 rounded-full bg-pure-white text-primary hover:bg-primary-fixed font-bold text-sm shadow-lg hover:shadow-xl transition-all shrink-0"
-          >
-            List Property for Free
-          </Link>
+
+          <div className="grid grid-cols-2 gap-3 w-full md:w-auto relative z-10">
+            <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/10">
+              <CheckCircle2 className="w-5 h-5 text-secondary-container mb-2" />
+              <div className="text-lg font-black">Instant</div>
+              <div className="text-[11px] text-slate-300">Live PG Sync</div>
+            </div>
+            <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/10">
+              <ShieldCheck className="w-5 h-5 text-primary-fixed-dim mb-2" />
+              <div className="text-lg font-black">Verified</div>
+              <div className="text-[11px] text-slate-300">Direct Tenant Chat</div>
+            </div>
+          </div>
         </div>
       </section>
     </main>
