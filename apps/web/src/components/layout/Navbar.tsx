@@ -25,16 +25,23 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const pathname = usePathname();
-  const { user, role, unreadCount, loginAsDemo } = useAuth();
+  const { user, role, unreadCount, isOwner, isAdmin, loginAsDemo } = useAuth();
 
-  const navLinks = [
+  const seekerLinks = [
     { href: "/pgs", label: "Explore PGs", icon: Building2 },
     { href: "/roommates", label: "Roommates", icon: Users },
     { href: "/messages", label: "Messages", icon: MessageSquare },
     { href: "/saved", label: "Saved", icon: Bookmark },
   ];
 
-  const isOwnerOrAdmin = role === "PG_OWNER" || role === "ADMIN";
+  const ownerLinks = [
+    { href: "/owner/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/list-your-pg", label: "List PG", icon: PlusCircle },
+    { href: "/messages", label: "Tenant Chat", icon: MessageSquare },
+    { href: "/pgs", label: "Browse Live PGs", icon: Building2 },
+  ];
+
+  const navLinks = isOwner ? ownerLinks : seekerLinks;
 
   return (
     <>
@@ -82,17 +89,13 @@ export function Navbar() {
                 );
               })}
 
-              {isOwnerOrAdmin && (
+              {!isOwner && (
                 <Link
                   href="/owner/dashboard"
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
-                    pathname.startsWith("/owner")
-                      ? "bg-pure-white text-primary shadow-xs"
-                      : "text-on-surface-variant hover:text-on-surface hover:bg-pure-white/60"
-                  }`}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-primary hover:bg-primary-fixed/40 transition-all"
                 >
                   <LayoutDashboard className="w-3.5 h-3.5" />
-                  <span>Owner Portal</span>
+                  <span>Owner Mode</span>
                 </Link>
               )}
 
