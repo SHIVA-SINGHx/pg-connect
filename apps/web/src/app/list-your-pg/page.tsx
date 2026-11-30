@@ -17,13 +17,13 @@ import { publishLivePG } from "@/lib/realtime-store";
 import { useAuth } from "@/lib/auth-context";
 
 export default function ListYourPGPage() {
-  const { user } = useAuth();
+  const { user, role, isOwner, isAdmin, loginAsDemo } = useAuth();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitted, setSubmitted] = useState(false);
 
   // Form states
   const [formData, setFormData] = useState({
-    name: "",
+    name: user?.propertyName || "",
     area: "Sector 22",
     address: "",
     gender: "Unisex",
@@ -36,9 +36,68 @@ export default function ListYourPGPage() {
     hasWifi: true,
     hasPowerBackup: true,
     hasAC: true,
-    contactName: "",
-    contactPhone: "",
+    contactName: user?.name || "",
+    contactPhone: user?.phone || "",
   });
+
+  // Role Gate: Only PG_OWNER and ADMIN can list properties
+  if (!isOwner && !isAdmin) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center animate-fade-in">
+        <div className="w-16 h-16 rounded-3xl bg-primary-fixed/60 text-primary flex items-center justify-center mx-auto mb-4 border border-primary/20 shadow-xs">
+          <Building2 className="w-8 h-8" />
+        </div>
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary text-xs font-bold mb-3">
+          <ShieldCheck className="w-3.5 h-3.5" />
+          PG Owner Verification Required
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-black text-on-surface mb-2">
+          PG Owner Portal Access Only
+        </h1>
+        <p className="text-sm text-on-surface-variant max-w-lg mx-auto leading-relaxed mb-6">
+          To list your PG property in Gurgaon and connect with verified tenants, you need to be signed in with a <strong>PG Owner</strong> account.
+          {user && (
+            <span className="block mt-2 text-xs font-semibold text-secondary">
+              Currently signed in as: <strong>{user.name}</strong> ({role === "USER" ? "Seeker / Tenant Mode" : role})
+            </span>
+          )}
+        </p>
+
+        <div className="p-6 rounded-3xl bg-pure-white border border-border-subtle shadow-lg flex flex-col gap-4 text-left max-w-md mx-auto">
+          <div className="text-xs font-bold text-on-surface uppercase tracking-wider">
+            Choose an Option to Continue:
+          </div>
+
+          <button
+            type="button"
+            onClick={() => loginAsDemo("owner")}
+            className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold text-xs shadow-md hover:shadow-lg transition-all flex items-center justify-between group cursor-pointer"
+          >
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4" />
+              <span>Switch to Rajesh Sharma (PG Owner Demo)</span>
+            </div>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </button>
+
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border-subtle">
+            <Link
+              href="/auth/login?role=owner&redirect=/list-your-pg"
+              className="py-2.5 px-3 rounded-xl border border-border-subtle hover:border-primary text-center text-xs font-bold text-on-surface hover:bg-surface-subtle transition-all"
+            >
+              Sign In as Owner
+            </Link>
+            <Link
+              href="/auth/register?role=owner&redirect=/list-your-pg"
+              className="py-2.5 px-3 rounded-xl bg-surface-subtle hover:bg-primary-fixed/40 text-center text-xs font-bold text-primary transition-all"
+            >
+              Register as Owner
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
