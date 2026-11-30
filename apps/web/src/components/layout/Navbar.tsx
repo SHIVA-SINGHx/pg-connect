@@ -42,6 +42,7 @@ export function Navbar() {
   ];
 
   const navLinks = isOwner ? ownerLinks : seekerLinks;
+  const isOwnerOrAdmin = isOwner || isAdmin;
 
   return (
     <>
