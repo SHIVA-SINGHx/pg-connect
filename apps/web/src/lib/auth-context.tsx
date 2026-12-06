@@ -2,7 +2,11 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { isSupabaseConfigured, supabase } from "./supabase";
-import { upsertLiveRoommate } from "./realtime-store";
+import {
+  getLiveNotifications,
+  subscribeRealtime,
+  upsertLiveRoommate,
+} from "./realtime-store";
 
 export type UserRole = "USER" | "PG_OWNER" | "ADMIN";
 
@@ -57,71 +61,70 @@ const defaultDemoUser: AuthUser = {
 };
 
 const AuthContext = createContext<AuthContextType>({
-  user: defaultDemoUser,
+  user: null,
   role: "USER",
-  token: "dev-roommate-aarav",
-  isLoading: false,
-  isAuthenticated: true,
+  token: null,
+  isLoading: true,
+  isAuthenticated: false,
   isOwner: false,
-  isSeeker: true,
+  isSeeker: false,
   isAdmin: false,
   login: async () => true,
   register: async () => true,
   loginAsDemo: () => {},
   switchRole: () => {},
   logout: async () => {},
-  unreadCount: 3,
+  unreadCount: 0,
   setUnreadCount: () => {},
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    if (typeof window !== "undefined") {
-      const savedUser = localStorage.getItem("pgconnect_auth_user");
-      if (savedUser) {
-        try {
-          return JSON.parse(savedUser);
-        } catch {
-          // fallback
-        }
-      }
-    }
-    return defaultDemoUser;
-  });
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
 
-  const [token, setToken] = useState<string | null>(() => {
-    if (typeof window !== "undefined") {
-      const savedToken = localStorage.getItem("pgconnect_auth_token");
-      if (savedToken) return savedToken;
-    }
-    return "dev-roommate-aarav";
-  });
-
-  const [isLoading, setIsLoading] = useState(isSupabaseConfigured);
-  const [unreadCount, setUnreadCount] = useState(3);
-
+  // Hydrate saved auth session cleanly on client mount
   useEffect(() => {
-    if (isSupabaseConfigured) {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (session) {
-          const u = session.user;
-          const role = (u.user_metadata?.role || "USER").toUpperCase() as UserRole;
-          const authUser: AuthUser = {
-            id: u.id,
-            email: u.email || "",
-            name: u.user_metadata?.full_name || u.user_metadata?.name || u.email?.split("@")[0] || "User",
-            role: role,
-            phone: u.user_metadata?.phone,
-            propertyName: u.user_metadata?.property_name,
-            targetArea: u.user_metadata?.target_area,
-          };
-          setUser(authUser);
-          setToken(session.access_token);
-        }
-        setIsLoading(false);
-      });
+    try {
+      const savedUser = localStorage.getItem("pgconnect_auth_user");
+      const savedToken = localStorage.getItem("pgconnect_auth_token");
+      if (savedUser) {
+        setUser(JSON.parse(savedUser));
+      }
+      if (savedToken) {
+        setToken(savedToken);
+      }
+    } catch {
+      // ignore invalid storage
+    }
 
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (isSupabaseConfigured) {
+      supabase.auth
+        .getSession()
+        .then(({ data: { session } }) => {
+          if (session) {
+            const u = session.user;
+            const role = (u.user_metadata?.role || "USER").toUpperCase() as UserRole;
+            const authUser: AuthUser = {
+              id: u.id,
+              email: u.email || "",
+              name: u.user_metadata?.full_name || u.user_metadata?.name || u.email?.split("@")[0] || "User",
+              role,
+              phone: u.user_metadata?.phone,
+              propertyName: u.user_metadata?.property_name,
+              targetArea: u.user_metadata?.target_area,
+            };
+            setUser(authUser);
+            setToken(session.access_token);
+          }
+          setIsLoading(false);
+        })
+        .catch(() => setIsLoading(false));
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
         if (session) {
           const u = session.user;
           const role = (u.user_metadata?.role || "USER").toUpperCase() as UserRole;
@@ -129,34 +132,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             id: u.id,
             email: u.email || "",
             name: u.user_metadata?.full_name || u.user_metadata?.name || "User",
-            role: role,
+            role,
             phone: u.user_metadata?.phone,
             propertyName: u.user_metadata?.property_name,
             targetArea: u.user_metadata?.target_area,
           };
           setUser(authUser);
           setToken(session.access_token);
-        } else {
-          setUser(null);
-          setToken(null);
         }
       });
 
       return () => subscription.unsubscribe();
+    } else {
+      setIsLoading(false);
     }
   }, []);
+
+  // Keep notification unread count synced in real-time per role
+  useEffect(() => {
+    const syncUnread = () => {
+      if (!user) {
+        setUnreadCount(0);
+        return;
+      }
+      const list = getLiveNotifications().filter(
+        (n) => !n.read && (!n.targetRole || n.targetRole === "ALL" || n.targetRole === user.role)
+      );
+      setUnreadCount(list.length);
+    };
+
+    syncUnread();
+    return subscribeRealtime((type) => {
+      if (type === "notifications_updated" || type === "inquiries_updated" || type === "connections_updated") {
+        syncUnread();
+      }
+    });
+  }, [user]);
 
   const login = async (email: string, _password?: string, preferredRole?: UserRole): Promise<boolean> => {
     const role: UserRole = preferredRole || (email.toLowerCase().includes("owner") ? "PG_OWNER" : "USER");
     const name = email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    const generatedToken = role === "PG_OWNER" ? `dev-owner-${name.toLowerCase().replace(/\s+/g, "")}` : `dev-roommate-${name.toLowerCase().replace(/\s+/g, "")}`;
+    const generatedToken =
+      role === "PG_OWNER"
+        ? `dev-owner-${name.toLowerCase().replace(/\s+/g, "")}`
+        : `dev-roommate-${name.toLowerCase().replace(/\s+/g, "")}`;
     const loggedUser: AuthUser = {
-      id: `usr-${Date.now()}`,
+      id: role === "PG_OWNER" ? "demo-owner-rajesh" : `usr-${Date.now()}`,
       email,
       name,
       role,
       phone: "+91 98765 43210",
       targetArea: "Cyber City / Sector 22",
+      propertyName: role === "PG_OWNER" ? `${name}'s Residency` : undefined,
     };
 
     setUser(loggedUser);
@@ -191,12 +218,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const register = async (data: RegisterData): Promise<boolean> => {
-    const generatedToken = data.role === "PG_OWNER"
-      ? `dev-owner-${data.name.toLowerCase().replace(/\s+/g, "") || "host"}`
-      : `dev-roommate-${data.name.toLowerCase().replace(/\s+/g, "") || "user"}`;
+    const generatedToken =
+      data.role === "PG_OWNER"
+        ? `dev-owner-${data.name.toLowerCase().replace(/\s+/g, "") || "host"}`
+        : `dev-roommate-${data.name.toLowerCase().replace(/\s+/g, "") || "user"}`;
 
     const newUser: AuthUser = {
-      id: `usr-${Date.now()}`,
+      id: data.role === "PG_OWNER" ? `owner-${Date.now()}` : `usr-${Date.now()}`,
       email: data.email,
       name: data.name,
       role: data.role,
@@ -220,7 +248,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         company: "Gurgaon Tech",
         targetArea: data.targetArea || "Cyber City / Sector 22",
         budgetMin: parseInt(data.budget || "10000") || 10000,
-        budgetMax: parseInt(data.budget || "15000") + 4000 || 16000,
+        budgetMax: (parseInt(data.budget || "15000") || 15000) + 4000,
         moveInDate: "Immediate",
         matchScore: 97,
         matchReasons: ["New Registered Seeker", "Verified Locality", data.diet || "Vegetarian"],
@@ -239,7 +267,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const switchRole = (newRole: UserRole) => {
     if (!user) return;
     const updatedUser: AuthUser = { ...user, role: newRole };
-    const devToken = newRole === "PG_OWNER" ? "dev-owner-rajesh" : newRole === "ADMIN" ? "dev-admin" : "dev-roommate-aarav";
+    const devToken =
+      newRole === "PG_OWNER"
+        ? "dev-owner-rajesh"
+        : newRole === "ADMIN"
+        ? "dev-admin"
+        : "dev-roommate-aarav";
     setUser(updatedUser);
     setToken(devToken);
     localStorage.setItem("pgconnect_auth_user", JSON.stringify(updatedUser));
@@ -305,7 +338,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     if (isSupabaseConfigured) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut().catch(() => {});
     }
     setUser(null);
     setToken(null);
@@ -314,6 +347,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const role = user?.role || "USER";
+  const isAuthenticated = !!user;
 
   return (
     <AuthContext.Provider
@@ -322,10 +356,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role,
         token,
         isLoading,
-        isAuthenticated: !!user,
-        isOwner: role === "PG_OWNER",
-        isSeeker: role === "USER",
-        isAdmin: role === "ADMIN",
+        isAuthenticated,
+        isOwner: isAuthenticated && role === "PG_OWNER",
+        isSeeker: isAuthenticated && role === "USER",
+        isAdmin: isAuthenticated && role === "ADMIN",
         login,
         register,
         loginAsDemo,

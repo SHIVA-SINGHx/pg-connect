@@ -1,45 +1,127 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --color-primary: #4338ca;
-  --color-primary-container: #4f46e5;
-  --color-on-primary: #ffffff;
-  --color-on-primary-container: #eef2ff;
-  --color-primary-fixed: #e0e7ff;
-  --color-primary-fixed-dim: #c7d2fe;
-  --color-on-primary-fixed: #1e1b4b;
-  --color-on-primary-fixed-variant: #3730a3;
+  --color-primary: var(--pgc-primary);
+  --color-primary-container: var(--pgc-primary-container);
+  --color-on-primary: var(--pgc-on-primary);
+  --color-on-primary-container: var(--pgc-on-primary-container);
+  --color-primary-fixed: var(--pgc-primary-fixed);
+  --color-primary-fixed-dim: var(--pgc-primary-fixed-dim);
+  --color-on-primary-fixed: var(--pgc-on-primary-fixed);
+  --color-on-primary-fixed-variant: var(--pgc-on-primary-fixed-variant);
 
-  --color-secondary: #059669;
-  --color-secondary-container: #10b981;
-  --color-on-secondary: #ffffff;
-  --color-secondary-fixed: #d1fae5;
-  --color-secondary-fixed-dim: #a7f3d0;
-  --color-on-secondary-fixed: #064e3b;
+  --color-secondary: var(--pgc-secondary);
+  --color-secondary-container: var(--pgc-secondary-container);
+  --color-on-secondary: var(--pgc-on-secondary);
+  --color-secondary-fixed: var(--pgc-secondary-fixed);
+  --color-secondary-fixed-dim: var(--pgc-secondary-fixed-dim);
+  --color-on-secondary-fixed: var(--pgc-on-secondary-fixed);
 
-  --color-tertiary: #b45309;
-  --color-tertiary-container: #d97706;
-  --color-on-tertiary: #ffffff;
-  --color-tertiary-fixed: #fef3c7;
-  --color-on-tertiary-container: #fffbeb;
+  --color-tertiary: var(--pgc-tertiary);
+  --color-tertiary-container: var(--pgc-tertiary-container);
+  --color-on-tertiary: var(--pgc-on-tertiary);
+  --color-tertiary-fixed: var(--pgc-tertiary-fixed);
+  --color-on-tertiary-container: var(--pgc-on-tertiary-container);
 
-  --color-surface: #f8fafc;
-  --color-surface-subtle: #f1f5f9;
-  --color-surface-muted: #e2e8f0;
-  --color-surface-container: #f8faff;
-  --color-surface-container-high: #edf2f7;
-  --color-surface-container-low: #ffffff;
-  --color-surface-container-lowest: #ffffff;
-  --color-on-surface: #0f172a;
-  --color-on-surface-variant: #475569;
-  --color-border-subtle: #e2e8f0;
-  --color-pure-white: #ffffff;
-  --color-accent-rose: #f43f5e;
-  --color-outline: #94a3b8;
-  --color-outline-variant: #cbd5e1;
-  --color-inverse-surface: #1e293b;
+  --color-surface: var(--pgc-surface);
+  --color-surface-subtle: var(--pgc-surface-subtle);
+  --color-surface-muted: var(--pgc-surface-muted);
+  --color-surface-container: var(--pgc-surface-container);
+  --color-surface-container-high: var(--pgc-surface-container-high);
+  --color-surface-container-low: var(--pgc-surface-container-low);
+  --color-surface-container-lowest: var(--pgc-surface-container-lowest);
+  --color-on-surface: var(--pgc-on-surface);
+  --color-on-surface-variant: var(--pgc-on-surface-variant);
+  --color-border-subtle: var(--pgc-border-subtle);
+  --color-pure-white: var(--pgc-pure-white);
+  --color-accent-rose: var(--pgc-accent-rose);
+  --color-outline: var(--pgc-outline);
+  --color-outline-variant: var(--pgc-outline-variant);
+  --color-inverse-surface: var(--pgc-inverse-surface);
 
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+:root {
+  --pgc-primary: #5b4df5;
+  --pgc-primary-container: #7c3aed;
+  --pgc-on-primary: #ffffff;
+  --pgc-on-primary-container: #eef2ff;
+  --pgc-primary-fixed: #e0e7ff;
+  --pgc-primary-fixed-dim: #c7d2fe;
+  --pgc-on-primary-fixed: #1e1b4b;
+  --pgc-on-primary-fixed-variant: #3730a3;
+
+  --pgc-secondary: #10b981;
+  --pgc-secondary-container: #059669;
+  --pgc-on-secondary: #ffffff;
+  --pgc-secondary-fixed: #d1fae5;
+  --pgc-secondary-fixed-dim: #a7f3d0;
+  --pgc-on-secondary-fixed: #064e3b;
+
+  --pgc-tertiary: #d97706;
+  --pgc-tertiary-container: #f59e0b;
+  --pgc-on-tertiary: #ffffff;
+  --pgc-tertiary-fixed: #fef3c7;
+  --pgc-on-tertiary-container: #fffbeb;
+
+  --pgc-surface: #f8faff;
+  --pgc-surface-subtle: #f1f5f9;
+  --pgc-surface-muted: #e2e8f0;
+  --pgc-surface-container: #f3f6ff;
+  --pgc-surface-container-high: #e8eefc;
+  --pgc-surface-container-low: #ffffff;
+  --pgc-surface-container-lowest: #ffffff;
+  --pgc-on-surface: #0f172a;
+  --pgc-on-surface-variant: #475569;
+  --pgc-border-subtle: #e2e8f0;
+  --pgc-pure-white: #ffffff;
+  --pgc-accent-rose: #f43f5e;
+  --pgc-outline: #94a3b8;
+  --pgc-outline-variant: #cbd5e1;
+  --pgc-inverse-surface: #0f172a;
+}
+
+html.dark {
+  --pgc-primary: #8b5cf6;
+  --pgc-primary-container: #ec4899;
+  --pgc-on-primary: #ffffff;
+  --pgc-on-primary-container: #f5f3ff;
+  --pgc-primary-fixed: rgba(139, 92, 246, 0.22);
+  --pgc-primary-fixed-dim: rgba(139, 92, 246, 0.35);
+  --pgc-on-primary-fixed: #ede9fe;
+  --pgc-on-primary-fixed-variant: #c4b5fd;
+
+  --pgc-secondary: #34d399;
+  --pgc-secondary-container: #10b981;
+  --pgc-on-secondary: #022c22;
+  --pgc-secondary-fixed: rgba(16, 185, 129, 0.2);
+  --pgc-secondary-fixed-dim: rgba(52, 211, 153, 0.3);
+  --pgc-on-secondary-fixed: #a7f3d0;
+
+  --pgc-tertiary: #fbbf24;
+  --pgc-tertiary-container: #f59e0b;
+  --pgc-on-tertiary: #1f2937;
+  --pgc-tertiary-fixed: rgba(251, 191, 36, 0.2);
+  --pgc-on-tertiary-container: #fef3c7;
+
+  --pgc-surface: #09090f;
+  --pgc-surface-subtle: #131420;
+  --pgc-surface-muted: #1b1d2e;
+  --pgc-surface-container: #141625;
+  --pgc-surface-container-high: #1e2136;
+  --pgc-surface-container-low: #10111a;
+  --pgc-surface-container-lowest: #0d0e16;
+  --pgc-on-surface: #f8fafc;
+  --pgc-on-surface-variant: #94a3b8;
+  --pgc-border-subtle: rgba(255, 255, 255, 0.1);
+  --pgc-pure-white: #12131f;
+  --pgc-accent-rose: #fb7185;
+  --pgc-outline: #64748b;
+  --pgc-outline-variant: rgba(255, 255, 255, 0.16);
+  --pgc-inverse-surface: #020617;
 }
 
 @layer base {
@@ -47,15 +129,15 @@
     width: 100%;
     margin: 0;
     padding: 0;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--pgc-surface);
+    color: var(--pgc-on-surface);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    transition: background-color 0.25s ease, color 0.25s ease;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Sleek modern scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -64,35 +146,60 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: var(--pgc-outline-variant);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: var(--pgc-outline);
   }
 }
 
-/* Glassmorphism and ambient lighting utilities */
+/* Gen-Z Glassmorphism & Ambient Glow Utilities */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(226, 232, 240, 0.85);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+html.dark .glass-panel {
+  background: rgba(18, 19, 31, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .glass-nav {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+}
+
+html.dark .glass-nav {
+  background: rgba(9, 9, 15, 0.82);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .hero-glow {
-  background: radial-gradient(circle at 50% 20%, rgba(67, 56, 202, 0.12) 0%, rgba(5, 150, 105, 0.06) 35%, transparent 70%);
+  background:
+    radial-gradient(circle at 18% 20%, rgba(124, 58, 237, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 82% 18%, rgba(236, 72, 153, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 50% 80%, rgba(16, 185, 129, 0.08) 0%, transparent 50%);
+}
+
+html.dark .hero-glow {
+  background:
+    radial-gradient(circle at 18% 20%, rgba(139, 92, 246, 0.24) 0%, transparent 48%),
+    radial-gradient(circle at 82% 18%, rgba(236, 72, 153, 0.18) 0%, transparent 48%),
+    radial-gradient(circle at 50% 80%, rgba(52, 211, 153, 0.12) 0%, transparent 55%);
 }
 
 .hero-pattern {
-  background-image: radial-gradient(rgba(99, 102, 241, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(91, 77, 245, 0.09) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+html.dark .hero-pattern {
+  background-image: radial-gradient(rgba(167, 139, 250, 0.12) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -101,29 +208,55 @@
 }
 .card-shine:hover {
   transform: translateY(-4px);
-  box-shadow: 0 20px 30px -10px rgba(67, 56, 202, 0.1), 0 10px 15px -5px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 20px 35px -12px rgba(91, 77, 245, 0.18), 0 8px 16px -6px rgba(236, 72, 153, 0.08);
+}
+
+html.dark .card-shine:hover {
+  box-shadow: 0 20px 40px -12px rgba(139, 92, 246, 0.28), 0 8px 20px -6px rgba(236, 72, 153, 0.16);
+}
+
+.genz-gradient-text {
+  background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.dark .genz-gradient-text {
+  background: linear-gradient(135deg, #a78bfa 0%, #f472b6 55%, #34d399 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Micro-animations */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes pulseGlow {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.6; transform: scale(1.08); }
+  50% { opacity: 0.6; transform: scale(1.1); }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-pulse-glow {
-  animation: pulseGlow 2.5s infinite ease-in-out;
+  animation: pulseGlow 2.4s infinite ease-in-out;
 }
 
-/* Material Symbols icon support */
+.animate-float-slow {
+  animation: floatSlow 4s infinite ease-in-out;
+}
+
 .material-symbols-outlined {
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
