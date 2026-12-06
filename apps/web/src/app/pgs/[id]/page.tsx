@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
@@ -266,7 +266,7 @@ const AMENITY_ICONS: Record<string, React.ComponentType<{ className?: string }>>
   "Attached Washroom": Droplets,
 };
 
-export default function PGDetailPage() {
+function PGDetailContent() {
   const params = useParams();
   const router = useRouter();
   const { user, isAuthenticated, isOwner } = useAuth();
@@ -964,5 +964,19 @@ export default function PGDetailPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function PGDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-surface flex items-center justify-center">
+          <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <PGDetailContent />
+    </Suspense>
   );
 }
