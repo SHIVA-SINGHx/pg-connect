@@ -133,7 +133,7 @@ const DEFAULT_MESSAGES: Record<string, LiveMessage[]> = {
 };
 
 function MessagesContent() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const searchParams = useSearchParams();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -280,6 +280,26 @@ function MessagesContent() {
       api.messages.sendMessage(activeConv.id, { body: text }).catch(() => {});
     }
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center animate-fade-in">
+        <div className="bg-pure-white rounded-3xl border border-border-subtle p-8 shadow-lg">
+          <MessageSquare className="w-10 h-10 text-primary mx-auto mb-3" />
+          <h1 className="text-xl font-black text-on-surface mb-2">Sign In to Start Chatting</h1>
+          <p className="text-xs text-on-surface-variant mb-6">
+            Message PG owners or fellow seekers interested in the same PG in real time.
+          </p>
+          <a
+            href="/auth/login?redirect=/messages"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-md"
+          >
+            Sign In to Messages →
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 w-full flex-1 flex flex-col">

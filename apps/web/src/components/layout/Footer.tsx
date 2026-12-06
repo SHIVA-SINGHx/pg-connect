@@ -1,15 +1,17 @@
+"use client";
+
 import Link from "next/link";
 import { ShieldCheck, Sparkles } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="bg-pure-white border-t border-border-subtle mt-auto">
+    <footer className="bg-pure-white border-t border-border-subtle mt-auto transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-8">
           {/* Brand info */}
-          <div className="md:col-span-1 flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-on-primary font-black text-lg">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-white font-black text-lg">
                 P
               </div>
               <span className="font-extrabold text-lg text-on-surface tracking-tight">
@@ -17,7 +19,7 @@ export function Footer() {
               </span>
             </div>
             <p className="text-xs text-on-surface-variant leading-relaxed">
-              Find your space. Find your people. Gurgaon&apos;s verified PG discovery and AI roommate matchmaking platform.
+              Find your space. Find your vibe. Gurgaon&apos;s verified PG discovery, interested-seeker community, and roommate matchmaking platform.
             </p>
             <div className="flex items-center gap-2 text-xs text-secondary font-semibold mt-1">
               <ShieldCheck className="w-4 h-4" />
@@ -47,12 +49,12 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/pgs?gender=FEMALE" className="hover:text-primary transition-colors">
+                <Link href="/pgs?gender=Female" className="hover:text-primary transition-colors">
                   Girls PGs in Gurgaon
                 </Link>
               </li>
               <li>
-                <Link href="/pgs?gender=MALE" className="hover:text-primary transition-colors">
+                <Link href="/pgs?gender=Male" className="hover:text-primary transition-colors">
                   Boys PGs in Gurgaon
                 </Link>
               </li>
@@ -62,56 +64,56 @@ export function Footer() {
           {/* Roommates */}
           <div>
             <h4 className="text-xs font-bold text-on-surface uppercase tracking-wider mb-3">
-              Find Roommates
+              For Seekers
             </h4>
             <ul className="space-y-2 text-xs text-on-surface-variant">
               <li>
-                <Link href="/roommates?area=DLF%20Phase%203" className="hover:text-primary transition-colors">
-                  Roommates in DLF Phase 3
+                <Link href="/auth/login?role=seeker" className="hover:text-primary transition-colors">
+                  Seeker Sign In
                 </Link>
               </li>
               <li>
-                <Link href="/roommates?diet=VEGETARIAN" className="hover:text-primary transition-colors">
-                  Vegetarian Roommates
-                </Link>
-              </li>
-              <li>
-                <Link href="/roommates?schedule=EARLY_BIRD" className="hover:text-primary transition-colors">
-                  Early Bird Roommates
+                <Link href="/auth/register?role=seeker" className="hover:text-primary transition-colors">
+                  Create Seeker Profile
                 </Link>
               </li>
               <li>
                 <Link href="/roommates" className="hover:text-primary transition-colors">
-                  Compatibility Matching
+                  Compatibility Roommates
+                </Link>
+              </li>
+              <li>
+                <Link href="/messages" className="hover:text-primary transition-colors">
+                  Live Chat &amp; Connections
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* For Owners & Trust */}
+          {/* For Owners */}
           <div>
             <h4 className="text-xs font-bold text-on-surface uppercase tracking-wider mb-3">
-              PG Owners & Safety
+              PG Owners Portal
             </h4>
             <ul className="space-y-2 text-xs text-on-surface-variant">
               <li>
-                <Link href="/list-your-pg" className="hover:text-primary transition-colors font-semibold text-primary">
+                <Link href="/auth/login?role=owner" className="hover:text-primary transition-colors font-semibold text-primary">
+                  Owner Sign In
+                </Link>
+              </li>
+              <li>
+                <Link href="/auth/register?role=owner" className="hover:text-primary transition-colors">
+                  Register as PG Owner
+                </Link>
+              </li>
+              <li>
+                <Link href="/list-your-pg" className="hover:text-primary transition-colors">
                   + List Your Property
                 </Link>
               </li>
               <li>
                 <Link href="/owner/dashboard" className="hover:text-primary transition-colors">
-                  Owner Dashboard
-                </Link>
-              </li>
-              <li>
-                <Link href="/safety" className="hover:text-primary transition-colors">
-                  Verification & Safety Guidelines
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-primary transition-colors">
-                  Contact Support
+                  Manage Tenant Inquiries
                 </Link>
               </li>
             </ul>
@@ -120,16 +122,16 @@ export function Footer() {
 
         {/* Bottom bar */}
         <div className="pt-8 border-t border-border-subtle flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
-          <p>© 2026 PGConnect NCR. All rights reserved.</p>
+          <p>© 2026 PGConnect NCR. Built for Gurgaon Seekers &amp; Hosts.</p>
           <div className="flex items-center gap-6">
-            <Link href="/privacy" className="hover:text-primary transition-colors">
-              Privacy Policy
+            <Link href="/pgs" className="hover:text-primary transition-colors">
+              Browse Spaces
             </Link>
-            <Link href="/terms" className="hover:text-primary transition-colors">
-              Terms of Service
+            <Link href="/auth/login" className="hover:text-primary transition-colors">
+              Account Portal
             </Link>
             <span className="flex items-center gap-1 text-on-surface-variant">
-              Crafted for Gurgaon <Sparkles className="w-3.5 h-3.5 text-tertiary" />
+              Crafted with Gen-Z Vibes <Sparkles className="w-3.5 h-3.5 text-tertiary" />
             </span>
           </div>
         </div>

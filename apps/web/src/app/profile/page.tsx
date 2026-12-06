@@ -1,36 +1,44 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  MapPin,
-  ShieldCheck,
-  Check,
-} from "lucide-react";
+import Link from "next/link";
+import { MapPin, ShieldCheck, Check, Building2, ArrowRight } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
 import { upsertLiveRoommate, removeLiveRoommate } from "@/lib/realtime-store";
 
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user, isOwner, isAuthenticated } = useAuth();
   const [isDiscoverable, setIsDiscoverable] = useState(true);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  // Profile data
   const [profile, setProfile] = useState({
-    name: user?.name || "Vikram Malhotra",
-    email: user?.email || "vikram.m@example.com",
-    phone: user?.phone || "+91 98765 43210",
-    profession: "Senior Product Manager",
-    company: "Google Gurgaon",
+    name: "Aarav Mehta",
+    email: "aarav.mehta@pgconnect.local",
+    phone: "+91 98223 34455",
+    profession: "Software Developer",
+    company: "Gurgaon Tech Hub",
     targetArea: "Cyber City / Sector 22",
-    budgetMin: "12000",
-    budgetMax: "18000",
+    budgetMin: "10000",
+    budgetMax: "16000",
     diet: "Vegetarian",
     sleepSchedule: "Early Bird (11 PM - 7 AM)",
     workMode: "Hybrid (2 days WFH)",
     smoking: "Non-smoker",
     bio: "Chill professional working in Cyber City. Looking for a neat and peaceful co-living room or flatmate.",
   });
+
+  useEffect(() => {
+    if (user) {
+      setProfile((prev) => ({
+        ...prev,
+        name: user.name || prev.name,
+        email: user.email || prev.email,
+        phone: user.phone || prev.phone,
+        targetArea: user.targetArea || prev.targetArea,
+      }));
+    }
+  }, [user]);
 
   useEffect(() => {
     let isMounted = true;
@@ -56,8 +64,18 @@ export default function ProfilePage() {
       }
     }
     loadProfile();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, []);
+
+  const initials =
+    profile.name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("") || "PG";
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +83,7 @@ export default function ProfilePage() {
     setTimeout(() => setSavedSuccess(false), 3000);
 
     const userId = user?.id || "demo-roommate-aarav";
-    if (isDiscoverable) {
+    if (isDiscoverable && !isOwner) {
       upsertLiveRoommate({
         id: userId,
         name: profile.name,
@@ -74,8 +92,8 @@ export default function ProfilePage() {
         profession: profile.profession,
         company: profile.company,
         targetArea: profile.targetArea,
-        budgetMin: parseInt(profile.budgetMin) || 12000,
-        budgetMax: parseInt(profile.budgetMax) || 18000,
+        budgetMin: parseInt(profile.budgetMin) || 10000,
+        budgetMax: parseInt(profile.budgetMax) || 16000,
         moveInDate: "Immediate",
         matchScore: 97,
         matchReasons: [profile.targetArea.split("/")[0].trim(), profile.diet, profile.smoking],
@@ -93,10 +111,10 @@ export default function ProfilePage() {
     try {
       await api.profiles.updateProfile({
         bio: profile.bio,
-        occupation: profile.profession as any,
+        occupation: profile.profession as never,
         company_or_college: profile.company,
-        budget_min: parseInt(profile.budgetMin) || 12000,
-        budget_max: parseInt(profile.budgetMax) || 18000,
+        budget_min: parseInt(profile.budgetMin) || 10000,
+        budget_max: parseInt(profile.budgetMax) || 16000,
         is_discoverable: isDiscoverable,
       });
     } catch {
@@ -104,15 +122,62 @@ export default function ProfilePage() {
     }
   };
 
-  return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-      {/* Profile Header Card */}
-      <div className="bg-pure-white rounded-2xl border border-border-subtle p-6 shadow-xs mb-6 flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
-        <div className="relative">
-          <div className="w-24 h-24 rounded-full bg-primary-fixed/60 flex items-center justify-center text-primary font-black text-3xl border-2 border-primary">
-            VM
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center animate-fade-in">
+        <div className="bg-pure-white rounded-3xl border border-border-subtle p-8 shadow-lg">
+          <h1 className="text-xl font-black text-on-surface mb-2">Sign In to Manage Profile</h1>
+          <p className="text-xs text-on-surface-variant mb-6">
+            Customize your roommate match preferences and visibility across Gurgaon.
+          </p>
+          <Link
+            href="/auth/login?role=seeker&redirect=/profile"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold"
+          >
+            <span>Sign In</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (isOwner) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center animate-fade-in">
+        <div className="bg-pure-white rounded-3xl border border-border-subtle p-8 shadow-lg">
+          <div className="w-16 h-16 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mx-auto mb-4">
+            <Building2 className="w-8 h-8" />
           </div>
-          <span className="absolute bottom-0 right-0 p-1.5 rounded-full bg-secondary text-on-secondary shadow-xs" title="Verified Profile">
+          <h1 className="text-2xl font-black text-on-surface mb-2">{profile.name}</h1>
+          <p className="text-xs font-bold text-primary mb-4">Verified PG Owner Account</p>
+          <p className="text-sm text-on-surface-variant mb-6">
+            Manage your PG listings and incoming tenant inquiries inside your Owner Studio.
+          </p>
+          <Link
+            href="/owner/dashboard"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold"
+          >
+            <span>Open Owner Dashboard</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full animate-fade-in">
+      {/* Profile Header Card */}
+      <div className="bg-pure-white rounded-3xl border border-border-subtle p-6 shadow-xs mb-6 flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
+        <div className="relative">
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-white font-black text-3xl shadow-md">
+            {initials}
+          </div>
+          <span
+            className="absolute bottom-0 right-0 p-1.5 rounded-full bg-secondary text-white shadow-xs"
+            title="Verified Profile"
+          >
             <ShieldCheck className="w-4 h-4" />
           </span>
         </div>
@@ -125,8 +190,8 @@ export default function ProfilePage() {
                 {profile.profession} · {profile.company}
               </p>
             </div>
-            <span className="self-center sm:self-auto px-3 py-1 rounded-full bg-secondary-fixed/50 text-secondary text-xs font-bold">
-              ✓ Identity Verified
+            <span className="self-center sm:self-auto px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed text-xs font-bold">
+              ✓ Verified Seeker
             </span>
           </div>
 
@@ -143,21 +208,19 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Main Settings Form */}
+      {/* Settings Form */}
       <form onSubmit={handleSave} className="flex flex-col gap-6">
-        {/* Roommate Matching Preferences */}
-        <div className="bg-pure-white rounded-2xl border border-border-subtle p-6 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-pure-white rounded-3xl border border-border-subtle p-6 shadow-xs">
+          <div className="flex items-center justify-between mb-5 gap-4">
             <div>
               <h3 className="text-base font-black text-on-surface">
                 Roommate Matching &amp; Lifestyle Preferences
               </h3>
               <p className="text-xs text-on-surface-variant mt-0.5">
-                Used by the deterministic matchmaker to find compatible roommates in Gurgaon.
+                Syncs immediately to the live Roommates pool when discoverable.
               </p>
             </div>
-            {/* Discoverable toggle */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <span className="text-xs font-bold text-on-surface">
                 {isDiscoverable ? "Discoverable" : "Hidden"}
               </span>
@@ -165,12 +228,12 @@ export default function ProfilePage() {
                 type="button"
                 onClick={() => setIsDiscoverable(!isDiscoverable)}
                 className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
-                  isDiscoverable ? "bg-secondary" : "bg-outline/30"
+                  isDiscoverable ? "bg-secondary" : "bg-outline/40"
                 }`}
               >
                 <span
-                  className={`w-5 h-5 rounded-full bg-pure-white shadow-xs absolute top-0.5 transition-transform ${
-                    isDiscoverable ? "left-6.5" : "left-0.5"
+                  className={`w-5 h-5 rounded-full bg-white shadow-xs absolute top-0.5 transition-all ${
+                    isDiscoverable ? "left-6" : "left-0.5"
                   }`}
                 />
               </button>
@@ -178,6 +241,18 @@ export default function ProfilePage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-surface-subtle p-3.5 rounded-xl border border-border-subtle">
+              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
+                Full Name
+              </label>
+              <input
+                type="text"
+                value={profile.name}
+                onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                className="w-full bg-transparent text-xs font-bold text-on-surface focus:outline-none"
+              />
+            </div>
+
             <div className="bg-surface-subtle p-3.5 rounded-xl border border-border-subtle">
               <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                 Preferred Target Area
@@ -216,21 +291,6 @@ export default function ProfilePage() {
                 <option>Vegan</option>
               </select>
             </div>
-
-            <div className="bg-surface-subtle p-3.5 rounded-xl border border-border-subtle">
-              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
-                Sleep Schedule
-              </label>
-              <select
-                value={profile.sleepSchedule}
-                onChange={(e) => setProfile({ ...profile, sleepSchedule: e.target.value })}
-                className="w-full bg-transparent text-xs font-bold text-on-surface focus:outline-none cursor-pointer"
-              >
-                <option>Early Bird (11 PM - 7 AM)</option>
-                <option>Night Owl (1 AM - 9 AM)</option>
-                <option>Flexible / Rotational</option>
-              </select>
-            </div>
           </div>
 
           <div className="mt-4 bg-surface-subtle p-3.5 rounded-xl border border-border-subtle">
@@ -246,19 +306,19 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Action button */}
         <div className="flex items-center justify-between">
-          {savedSuccess && (
-            <span className="text-xs text-secondary font-bold flex items-center gap-1.5">
-              <Check className="w-4 h-4" />
-              <span>Profile updated successfully!</span>
+          {savedSuccess ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-secondary">
+              <Check className="w-4 h-4" /> Profile synced to live Roommates pool!
             </span>
+          ) : (
+            <span />
           )}
           <button
             type="submit"
-            className="ml-auto px-6 py-3 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-bold text-xs shadow-md hover:shadow-lg transition-all cursor-pointer"
+            className="px-6 py-3 rounded-xl bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
           >
-            Save Changes
+            Save &amp; Sync Profile
           </button>
         </div>
       </form>

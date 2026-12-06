@@ -12,7 +12,13 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { getCustomRoommates, subscribeRealtime } from "@/lib/realtime-store";
+import { useAuth } from "@/lib/auth-context";
+import {
+  getCustomRoommates,
+  getConnectionMap,
+  sendSeekerConnection,
+  subscribeRealtime,
+} from "@/lib/realtime-store";
 
 interface RoommateCandidate {
   id: string;
@@ -119,6 +125,7 @@ const ROOMMATES: RoommateCandidate[] = [
 ];
 
 export default function RoommatesPage() {
+  const { user, isOwner, isAuthenticated } = useAuth();
   const [roommates, setRoommates] = useState<RoommateCandidate[]>(ROOMMATES);
   const [selectedDiet, setSelectedDiet] = useState<string>("All");
   const [selectedGender, setSelectedGender] = useState<string>("All");
@@ -198,9 +205,23 @@ export default function RoommatesPage() {
       }
     }
     loadMatches();
+    const connMap = getConnectionMap();
+    const initialConnected: Record<string, boolean> = {};
+    Object.keys(connMap).forEach((k) => {
+      initialConnected[k] = true;
+    });
+    setConnectedIds(initialConnected);
+
     const unsub = subscribeRealtime((type) => {
       if (type === "roommates_updated") {
         loadMatches();
+      } else if (type === "connections_updated") {
+        const nextMap = getConnectionMap();
+        const nextConnected: Record<string, boolean> = {};
+        Object.keys(nextMap).forEach((k) => {
+          nextConnected[k] = true;
+        });
+        setConnectedIds(nextConnected);
       }
     });
     return () => {
@@ -209,12 +230,15 @@ export default function RoommatesPage() {
     };
   }, []);
 
-  const toggleConnect = async (id: string) => {
-    const isNowConnected = !connectedIds[id];
-    setConnectedIds((prev) => ({ ...prev, [id]: isNowConnected }));
-    if (isNowConnected && !id.startsWith("rm-")) {
+  const toggleConnect = async (candidate: RoommateCandidate) => {
+    const isNowConnected = !connectedIds[candidate.id];
+    setConnectedIds((prev) => ({ ...prev, [candidate.id]: isNowConnected }));
+    if (isNowConnected) {
+      sendSeekerConnection(candidate.id, candidate.name);
+    }
+    if (isNowConnected && !candidate.id.startsWith("rm-")) {
       try {
-        await api.roommates.sendConnection({ receiver_id: id });
+        await api.roommates.sendConnection({ receiver_id: candidate.id });
       } catch {
         // Optimistic state retained
       }
@@ -273,6 +297,50 @@ export default function RoommatesPage() {
     }
     return true;
   });
+
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center animate-fade-in">
+        <div className="bg-pure-white rounded-3xl border border-border-subtle p-8 shadow-lg">
+          <div className="w-16 h-16 rounded-2xl bg-secondary-fixed text-secondary flex items-center justify-center mx-auto mb-4">
+            <Users className="w-8 h-8" />
+          </div>
+          <h1 className="text-xl font-black text-on-surface mb-2">Sign In to View Roommates</h1>
+          <p className="text-xs text-on-surface-variant mb-6">
+            Discover compatible Gurgaon flatmates, send connection requests, and start live conversations.
+          </p>
+          <Link
+            href="/auth/login?role=seeker&redirect=/roommates"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-secondary text-white text-xs font-bold shadow-md"
+          >
+            <span>Seeker Sign In</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (isOwner) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center animate-fade-in">
+        <div className="w-16 h-16 rounded-3xl bg-primary-fixed text-primary flex items-center justify-center mx-auto mb-4">
+          <Users className="w-8 h-8" />
+        </div>
+        <h1 className="text-2xl font-black text-on-surface mb-2">
+          Seeker-Only Feature
+        </h1>
+        <p className="text-sm text-on-surface-variant mb-6 leading-relaxed">
+          You are currently signed in as a <strong>PG Owner</strong> ({user?.name}). PG Owners list properties and manage user inquiries, while Roommate Matchmaking is dedicated to Seeker accounts.
+        </p>
+        <Link
+          href="/owner/dashboard"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-md"
+        >
+          <span>Back to Owner Dashboard</span>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
@@ -468,7 +536,7 @@ export default function RoommatesPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => toggleConnect(r.id)}
+                    onClick={() => toggleConnect(r)}
                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                       isConnected
                         ? "bg-secondary-fixed text-on-secondary-fixed ring-1 ring-secondary"
