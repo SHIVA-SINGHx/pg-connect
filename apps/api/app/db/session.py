@@ -3,7 +3,12 @@ PGConnect API — Database session factory.
 Uses SQLAlchemy 2.x async engine with asyncpg driver.
 """
 
+import asyncio
+import sys
 from collections.abc import AsyncGenerator
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase

@@ -7,6 +7,7 @@ import enum
 import uuid
 from datetime import datetime
 
+from typing import TYPE_CHECKING
 from sqlalchemy import (
     Boolean, DateTime, Enum, ForeignKey, Integer,
     String, Text, UniqueConstraint, func
@@ -15,6 +16,10 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
+
+if TYPE_CHECKING:
+    from app.models.listing import PGListing
+    from app.models.user import User
 
 
 # ---- Saved PGs -------------------------------------------
@@ -37,6 +42,9 @@ class SavedPG(Base):
 class InterestStatus(str, enum.Enum):
     PENDING = "PENDING"
     OWNER_RESPONDED = "OWNER_RESPONDED"
+    ACCEPTED = "ACCEPTED"
+    VISIT_SCHEDULED = "VISIT_SCHEDULED"
+    DECLINED = "DECLINED"
     CLOSED = "CLOSED"
 
 
@@ -53,8 +61,14 @@ class Interest(Base):
     status: Mapped[InterestStatus] = mapped_column(
         Enum(InterestStatus), nullable=False, default=InterestStatus.PENDING
     )
+    sharing_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    move_in_date: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    is_public_seeker: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, server_default="true")
     message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    user: Mapped["User"] = relationship("User")
+    listing: Mapped["PGListing"] = relationship("PGListing")
 
 
 # ---- Roommate Connections ---------------------------------

@@ -6,6 +6,7 @@ import enum
 import uuid
 from datetime import date, datetime
 
+from typing import TYPE_CHECKING
 from sqlalchemy import (
     Boolean, Date, DateTime, Enum, ForeignKey,
     Integer, String, Text, func
@@ -14,6 +15,9 @@ from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
+
+if TYPE_CHECKING:
+    from app.models.user import User
 
 
 class Occupation(str, enum.Enum):
@@ -94,3 +98,5 @@ class RoommateProfile(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+    user: Mapped["User"] = relationship("User")

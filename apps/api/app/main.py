@@ -2,8 +2,13 @@
 PGConnect API — FastAPI application factory.
 """
 
+import asyncio
+import sys
 import time
 import uuid
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 import structlog
 from fastapi import FastAPI, Request
