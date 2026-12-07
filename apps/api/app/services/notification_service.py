@@ -47,7 +47,7 @@ class NotificationService:
         delivery_in_app = NotificationDelivery(
             notification_id=notif.id,
             channel=DeliveryChannel.IN_APP,
-            status=DeliveryStatus.DELIVERED,
+            status=DeliveryStatus.SENT,
             attempt_count=1,
         )
         self.db.add(delivery_in_app)

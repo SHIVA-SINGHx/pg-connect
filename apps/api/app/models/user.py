@@ -22,7 +22,7 @@ class UserRole(str, enum.Enum):
 class AccountStatus(str, enum.Enum):
     ACTIVE = "ACTIVE"
     SUSPENDED = "SUSPENDED"
-    DEACTIVATED = "DEACTIVATED"
+    DELETED = "DELETED"
 
 
 class User(Base):

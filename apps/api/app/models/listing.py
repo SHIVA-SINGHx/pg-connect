@@ -44,6 +44,7 @@ class GenderPreference(str, enum.Enum):
 class MediaType(str, enum.Enum):
     IMAGE = "IMAGE"
     VIDEO = "VIDEO"
+    FLOOR_PLAN = "FLOOR_PLAN"
 
 
 class PGListing(Base):
@@ -163,15 +164,14 @@ class PGListingAmenity(Base):
 
 
 class PromotionType(str, enum.Enum):
-    SPONSORED = "SPONSORED"
     FEATURED = "FEATURED"
+    URGENT = "URGENT"
 
 
 class PromotionStatus(str, enum.Enum):
-    PENDING_PAYMENT = "PENDING_PAYMENT"
     ACTIVE = "ACTIVE"
     EXPIRED = "EXPIRED"
-    CANCELLED = "CANCELLED"
+    PENDING = "PENDING"
 
 
 class ListingPromotion(Base):
@@ -183,7 +183,7 @@ class ListingPromotion(Base):
     )
     promotion_type: Mapped[PromotionType] = mapped_column(Enum(PromotionType), nullable=False)
     status: Mapped[PromotionStatus] = mapped_column(
-        Enum(PromotionStatus), nullable=False, default=PromotionStatus.PENDING_PAYMENT
+        Enum(PromotionStatus), nullable=False, default=PromotionStatus.PENDING
     )
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -41,11 +41,10 @@ class SavedPG(Base):
 
 class InterestStatus(str, enum.Enum):
     PENDING = "PENDING"
-    OWNER_RESPONDED = "OWNER_RESPONDED"
     ACCEPTED = "ACCEPTED"
+    REJECTED = "REJECTED"
     VISIT_SCHEDULED = "VISIT_SCHEDULED"
     DECLINED = "DECLINED"
-    CLOSED = "CLOSED"
 
 
 class Interest(Base):
@@ -158,10 +157,10 @@ class NotificationType(str, enum.Enum):
     CONNECTION_REQUEST = "CONNECTION_REQUEST"
     CONNECTION_ACCEPTED = "CONNECTION_ACCEPTED"
     NEW_MESSAGE = "NEW_MESSAGE"
+    INTEREST_RECEIVED = "INTEREST_RECEIVED"
     LISTING_APPROVED = "LISTING_APPROVED"
     LISTING_REJECTED = "LISTING_REJECTED"
-    NEW_LEAD = "NEW_LEAD"
-    PROMOTION_UPDATED = "PROMOTION_UPDATED"
+    SYSTEM = "SYSTEM"
 
 
 class Notification(Base):
@@ -187,13 +186,13 @@ class Notification(Base):
 class DeliveryChannel(str, enum.Enum):
     IN_APP = "IN_APP"
     EMAIL = "EMAIL"
+    WHATSAPP = "WHATSAPP"
 
 
 class DeliveryStatus(str, enum.Enum):
     PENDING = "PENDING"
-    DELIVERED = "DELIVERED"
+    SENT = "SENT"
     FAILED = "FAILED"
-    SKIPPED = "SKIPPED"
 
 
 class NotificationDelivery(Base):
@@ -219,10 +218,9 @@ class NotificationDelivery(Base):
 
 class ReportReason(str, enum.Enum):
     SPAM = "SPAM"
-    INAPPROPRIATE = "INAPPROPRIATE"
-    SCAM = "SCAM"
-    FAKE_LISTING = "FAKE_LISTING"
     HARASSMENT = "HARASSMENT"
+    FRAUD = "FRAUD"
+    INAPPROPRIATE_CONTENT = "INAPPROPRIATE_CONTENT"
     OTHER = "OTHER"
 
 

@@ -1,13 +1,20 @@
 """
 PGConnect API — Authentication and Authorization dependencies.
-Verifies Supabase JWTs, extracts user identity, and applies RBAC.
+Handles real PBKDF2 password hashing, HS256 JWT issuing/verification,
+optional Supabase JWT verification, and RBAC.
 """
 
+from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
+import secrets
 from typing import Annotated
+import uuid
+
 import jwt
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 import structlog
 
@@ -17,6 +24,44 @@ from app.models.user import AccountStatus, User, UserRole
 
 logger = structlog.get_logger(__name__)
 security = HTTPBearer(auto_error=False)
+
+
+def hash_password(password: str) -> str:
+    """Hash a password using PBKDF2-HMAC-SHA256 with a 16-byte random salt."""
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
+    return f"pbkdf2_sha256${salt}${dk.hex()}"
+
+
+def verify_password(password: str, stored_hash: str | None) -> bool:
+    """Verify a plaintext password against a stored PBKDF2 hash."""
+    if not stored_hash or "$" not in stored_hash:
+        return False
+    try:
+        scheme, salt, expected_hex = stored_hash.split("$", 2)
+        if scheme != "pbkdf2_sha256":
+            return False
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
+        return hmac.compare_digest(dk.hex(), expected_hex)
+    except Exception:
+        return False
+
+
+def create_access_token(user: User, expires_days: int = 7) -> str:
+    """Issue a signed HS256 JWT token for an authenticated User."""
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user.id),
+        "auth_user_id": user.auth_user_id,
+        "email": user.email,
+        "name": user.name,
+        "role": user.role.value,
+        "iss": "pgconnect-api",
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(days=expires_days)).timestamp()),
+    }
+    return jwt.encode(payload, settings.api_secret_key, algorithm="HS256")
 
 
 class AuthUserPayload:
@@ -30,7 +75,7 @@ class AuthUserPayload:
 async def get_token_payload(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Security(security)]
 ) -> AuthUserPayload:
-    """Decodes and validates JWT token or development bearer token."""
+    """Decodes and validates JWT token (local HS256 or Supabase JWT)."""
     if not credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -41,21 +86,30 @@ async def get_token_payload(
     token = credentials.credentials
     settings = get_settings()
 
-    # Development convenience: support mock / dev tokens when in development
-    if settings.environment == "development" and token.startswith("dev-"):
-        parts = token.split("-")
-        role = UserRole.USER
-        if "owner" in parts:
-            role = UserRole.PG_OWNER
-        elif "admin" in parts:
-            role = UserRole.ADMIN
+    # 1. Try local PGConnect HS256 JWT first
+    try:
+        payload = jwt.decode(
+            token,
+            settings.api_secret_key,
+            algorithms=["HS256"],
+            options={"verify_aud": False},
+        )
+        if payload.get("iss") == "pgconnect-api" and payload.get("sub"):
+            role_str = str(payload.get("role") or "USER").upper()
+            try:
+                role = UserRole(role_str)
+            except ValueError:
+                role = UserRole.USER
+            return AuthUserPayload(
+                auth_user_id=str(payload.get("auth_user_id") or payload["sub"]),
+                email=str(payload.get("email") or ""),
+                name=str(payload.get("name") or "User"),
+                role=role,
+            )
+    except jwt.PyJWTError:
+        pass
 
-        auth_id = f"auth-{token}"
-        email = f"{token}@pgconnect.local"
-        name = token.replace("dev-", "").replace("-", " ").title()
-        return AuthUserPayload(auth_user_id=auth_id, email=email, name=name, role=role)
-
-    # Supabase JWT validation
+    # 2. Supabase JWT validation fallback (only if configured)
     try:
         secret = settings.supabase_jwt_secret
         if secret and secret != "dev-supabase-jwt-secret-placeholder":
@@ -66,9 +120,10 @@ async def get_token_payload(
                 options={"verify_aud": False},
             )
         else:
-            payload = jwt.decode(
-                token,
-                options={"verify_signature": False, "verify_aud": False},
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired token",
+                headers={"WWW-Authenticate": "Bearer"},
             )
 
         auth_user_id = payload.get("sub")
@@ -95,6 +150,8 @@ async def get_token_payload(
             name=str(name),
             role=role,
         )
+    except HTTPException:
+        raise
     except jwt.PyJWTError as e:
         logger.warning("jwt_verification_failed", error=str(e))
         raise HTTPException(
@@ -108,26 +165,24 @@ async def get_current_user(
     token_payload: Annotated[AuthUserPayload, Depends(get_token_payload)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> User:
-    """
-    Retrieves or creates user matching the auth token subject.
-    """
-    stmt = select(User).where(User.auth_user_id == token_payload.auth_user_id)
+    """Retrieves authenticated user from PostgreSQL."""
+    conditions = [User.auth_user_id == token_payload.auth_user_id]
+    try:
+        uid = uuid.UUID(token_payload.auth_user_id)
+        conditions.append(User.id == uid)
+    except ValueError:
+        pass
+
+    stmt = select(User).where(or_(*conditions))
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
 
     if not user:
-        user = User(
-            auth_user_id=token_payload.auth_user_id,
-            email=token_payload.email,
-            name=token_payload.name,
-            role=token_payload.role,
-            account_status=AccountStatus.ACTIVE,
-            is_email_verified=True,
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Account not found. Please sign in or register.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
-        db.add(user)
-        await db.commit()
-        await db.refresh(user)
-        logger.info("user_created_on_first_login", user_id=str(user.id), email=user.email)
 
     if user.account_status != AccountStatus.ACTIVE:
         raise HTTPException(
@@ -140,6 +195,7 @@ async def get_current_user(
 
 def require_role(*allowed_roles: UserRole):
     """Factory dependency for role-based access control."""
+
     async def role_checker(current_user: Annotated[User, Depends(get_current_user)]) -> User:
         if current_user.role not in allowed_roles:
             raise HTTPException(
