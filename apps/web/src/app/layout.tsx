@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   title: "PGConnect — Find your space. Find your vibe.",
   description:
     "Verified PG discovery, interested seeker networking, and roommate matchmaking in Gurgaon (Sector 22, Cyber City, Udyog Vihar). Zero brokerage.",
+  icons: {
+    icon: "/pgconnect-icon.svg",
+    shortcut: "/pgconnect-icon.svg",
+    apple: "/pgconnect_logo.png",
+  },
   keywords: [
     "PG in Gurgaon",
     "Roommates in Gurgaon",

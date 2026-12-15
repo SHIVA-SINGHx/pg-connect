@@ -25,6 +25,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/lib/theme-context";
 import { AuthModal } from "@/components/auth/AuthModal";
+import Image from "next/image";
 
 export function Navbar() {
   const [mounted, setMounted] = useState(false);
@@ -60,28 +61,38 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 glass-nav transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 gap-3">
-            {/* Brand Logo */}
-            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary via-primary-container to-pink-500 flex items-center justify-center text-white font-black text-lg shadow-sm group-hover:scale-105 group-hover:rotate-3 transition-all duration-300">
-                P
-              </div>
-              <div className="flex flex-col">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-extrabold text-lg sm:text-xl text-on-surface tracking-tight">
-                    PGConnect
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary-fixed text-primary tracking-wide">
-                    NCR
-                  </span>
-                </div>
-                <span className="text-[10px] text-on-surface-variant hidden sm:block font-medium">
-                  {mounted && isOwner ? "PG Owner Studio" : "Verified Spaces & Roommates"}
-                </span>
-              </div>
-            </Link>
+
+<header className="sticky top-0 z-50 glass-nav transition-all duration-300">
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="flex items-center justify-between h-16 gap-3">
+      
+      {/* Brand Logo */}
+      <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+        <div className="relative w-9 h-9 rounded-xl overflow-hidden shadow-sm group-hover:scale-105 group-hover:rotate-3 transition-all duration-300">
+          <Image
+            src="/pgconnect_logo.png"
+            alt="PGConnect Logo"
+            fill
+            sizes="36px"
+            className="object-cover"
+            priority
+          />
+        </div>
+        <div className="flex flex-col">
+          <div className="flex items-center gap-1.5">
+            <span className="font-extrabold text-lg sm:text-xl text-on-surface tracking-tight">
+              PGConnect
+            </span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary-fixed text-primary tracking-wide">
+              NCR
+            </span>
+          </div>
+          <span className="text-[10px] text-on-surface-variant hidden sm:block font-medium">
+            {mounted && isOwner ? "PG Owner Studio" : "Verified Spaces & Roommates"}
+          </span>
+        </div>
+      </Link>
+
 
             {/* Desktop Pill Navigation */}
             <nav className="hidden lg:flex items-center gap-1 bg-surface-subtle/90 p-1 rounded-full border border-border-subtle">
