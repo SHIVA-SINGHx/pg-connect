@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import {
   Building2,
@@ -27,11 +27,16 @@ import { useTheme } from "@/lib/theme-context";
 import { AuthModal } from "@/components/auth/AuthModal";
 
 export function Navbar() {
+  const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const pathname = usePathname();
-  const { user, role, unreadCount, isAuthenticated, isOwner, isSeeker, isAdmin } = useAuth();
+  const { user, unreadCount, isAuthenticated, isOwner, isSeeker, isAdmin } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const seekerLinks = [
     { href: "/pgs", label: "Explore PGs", icon: Building2 },
@@ -51,8 +56,7 @@ export function Navbar() {
     { href: "/auth/login", label: "Sign In", icon: LogIn },
   ];
 
-  const navLinks = isOwner ? ownerLinks : isSeeker ? seekerLinks : guestLinks;
-  const isOwnerOrAdmin = isOwner || isAdmin;
+  const navLinks = !mounted ? guestLinks : isOwner ? ownerLinks : isSeeker ? seekerLinks : guestLinks;
 
   return (
     <>
@@ -74,7 +78,7 @@ export function Navbar() {
                   </span>
                 </div>
                 <span className="text-[10px] text-on-surface-variant hidden sm:block font-medium">
-                  {isOwner ? "PG Owner Studio" : "Verified Spaces & Roommates"}
+                  {mounted && isOwner ? "PG Owner Studio" : "Verified Spaces & Roommates"}
                 </span>
               </div>
             </Link>
@@ -101,7 +105,7 @@ export function Navbar() {
                 );
               })}
 
-              {isAdmin && (
+              {mounted && isAdmin && (
                 <Link
                   href="/admin"
                   className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
@@ -118,8 +122,8 @@ export function Navbar() {
 
             {/* Right Actions */}
             <div className="flex items-center gap-2 sm:gap-2.5">
-              {/* Role Badge Pill (when logged in) */}
-              {isAuthenticated && (
+              {/* Role Badge Pill */}
+              {mounted && isAuthenticated && (
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
@@ -128,10 +132,10 @@ export function Navbar() {
                       ? "bg-primary-fixed text-primary border-primary/30"
                       : "bg-secondary-fixed text-on-secondary-fixed border-secondary/30"
                   }`}
-                  title="Click to switch account or sign out"
+                  title="Account & Sign Out"
                 >
                   <Sparkles className="w-3 h-3" />
-                  <span>{isOwner ? "PG Owner Mode" : isAdmin ? "Admin" : "Seeker Mode"}</span>
+                  <span>{isOwner ? "PG Owner" : isAdmin ? "Admin" : "Seeker"}</span>
                 </button>
               )}
 
@@ -139,19 +143,18 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                aria-label="Toggle dark/light mode"
                 className="p-2 rounded-full bg-surface-subtle hover:bg-surface-muted border border-border-subtle text-on-surface-variant hover:text-on-surface transition-all active:scale-90 cursor-pointer"
               >
-                {isDark ? (
+                {mounted && isDark ? (
                   <Sun className="w-4 h-4 text-amber-400" />
                 ) : (
                   <Moon className="w-4 h-4 text-primary" />
                 )}
               </button>
 
-              {/* Notifications (authenticated only) */}
-              {isAuthenticated && (
+              {/* Notifications */}
+              {mounted && isAuthenticated && (
                 <Link
                   href="/notifications"
                   className="relative p-2 rounded-full hover:bg-surface-subtle text-on-surface-variant hover:text-on-surface transition-colors"
@@ -166,8 +169,8 @@ export function Navbar() {
                 </Link>
               )}
 
-              {/* Owner Quick List CTA OR Guest Join Free CTA */}
-              {isOwner ? (
+              {/* Primary CTA */}
+              {mounted && isOwner ? (
                 <Link
                   href="/list-your-pg"
                   className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-xs hover:shadow-md active:scale-95 transition-all duration-200"
@@ -175,7 +178,7 @@ export function Navbar() {
                   <PlusCircle className="w-3.5 h-3.5" />
                   <span>List PG</span>
                 </Link>
-              ) : !isAuthenticated ? (
+              ) : mounted && !isAuthenticated ? (
                 <Link
                   href="/auth/register"
                   className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-xs hover:shadow-md active:scale-95 transition-all duration-200"
@@ -186,7 +189,7 @@ export function Navbar() {
               ) : null}
 
               {/* User Avatar / Sign In */}
-              {user ? (
+              {mounted && user ? (
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
@@ -201,13 +204,12 @@ export function Navbar() {
                   </span>
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setAuthModalOpen(true)}
-                  className="px-3.5 py-1.5 rounded-full bg-surface-subtle hover:bg-surface-muted text-on-surface text-xs font-bold border border-border-subtle transition-all cursor-pointer"
+                <Link
+                  href="/auth/login"
+                  className="px-3.5 py-1.5 rounded-full bg-surface-subtle hover:bg-surface-muted text-on-surface text-xs font-bold border border-border-subtle transition-all"
                 >
                   Sign In
-                </button>
+                </Link>
               )}
 
               {/* Mobile Hamburger */}
@@ -227,18 +229,17 @@ export function Navbar() {
         {mobileMenuOpen && (
           <div className="lg:hidden fixed inset-0 top-16 z-40 bg-inverse-surface/40 backdrop-blur-xs flex flex-col animate-fade-in">
             <div className="bg-pure-white p-4 border-b border-border-subtle shadow-2xl flex flex-col gap-2 max-h-[80vh] overflow-y-auto">
-              {/* Theme & Role Bar */}
               <div className="flex items-center justify-between p-3 rounded-xl bg-surface-subtle border border-border-subtle mb-1">
                 <div className="flex items-center gap-2 text-xs font-bold text-on-surface">
                   <Sparkles className="w-3.5 h-3.5 text-primary" />
                   <span>
-                    {isAuthenticated
+                    {mounted && isAuthenticated
                       ? isOwner
-                        ? "PG Owner Mode"
+                        ? "PG Owner"
                         : isAdmin
-                        ? "Admin Mode"
-                        : "Seeker Mode"
-                      : "Guest Mode"}
+                        ? "Admin"
+                        : "Seeker"
+                      : "Guest"}
                   </span>
                 </div>
                 <button
@@ -269,7 +270,7 @@ export function Navbar() {
                 );
               })}
 
-              {isSeeker && (
+              {mounted && isSeeker && (
                 <Link
                   href="/profile"
                   onClick={() => setMobileMenuOpen(false)}
@@ -280,39 +281,27 @@ export function Navbar() {
                 </Link>
               )}
 
-              {isAdmin && (
-                <Link
-                  href="/admin"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-surface-subtle text-on-surface font-semibold text-sm transition-colors"
-                >
-                  <ShieldCheck className="w-4 h-4 text-primary" />
-                  <span>Admin Moderation</span>
-                </Link>
-              )}
-
               <div className="pt-3 border-t border-border-subtle flex flex-col gap-2">
-                {isOwner && (
-                  <Link
-                    href="/list-your-pg"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary text-white text-sm font-bold shadow-xs hover:bg-primary-container transition-colors"
+                {mounted && isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setAuthModalOpen(true);
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl border border-border-subtle text-on-surface font-semibold text-xs text-center hover:bg-surface-subtle"
                   >
-                    <PlusCircle className="w-4 h-4" />
-                    <span>List New PG</span>
+                    Manage Account / Sign Out
+                  </button>
+                ) : (
+                  <Link
+                    href="/auth/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full py-3 px-4 rounded-xl bg-primary text-white text-sm font-bold text-center"
+                  >
+                    Create Account
                   </Link>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setAuthModalOpen(true);
-                  }}
-                  className="w-full py-2.5 px-4 rounded-xl border border-border-subtle text-on-surface font-semibold text-xs text-center hover:bg-surface-subtle"
-                >
-                  {isAuthenticated ? "Switch Account / Sign Out" : "Sign In / Register"}
-                </button>
               </div>
             </div>
             <div className="flex-1" onClick={() => setMobileMenuOpen(false)} />
@@ -320,7 +309,7 @@ export function Navbar() {
         )}
       </header>
 
-      {/* Mobile Bottom Navigation Bar — Adapts cleanly by Role */}
+      {/* Mobile Bottom Navigation Bar */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-nav border-t border-border-subtle px-2 py-1.5 flex items-center justify-around">
         <Link
           href="/"
@@ -332,7 +321,7 @@ export function Navbar() {
           <span>Home</span>
         </Link>
 
-        {isOwner ? (
+        {mounted && isOwner ? (
           <>
             <Link
               href="/owner/dashboard"
@@ -361,16 +350,8 @@ export function Navbar() {
               <MessageSquare className="w-5 h-5" />
               <span>Chat</span>
             </Link>
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold text-on-surface-variant"
-            >
-              <LayoutDashboard className="w-5 h-5" />
-              <span>Account</span>
-            </button>
           </>
-        ) : isSeeker ? (
+        ) : mounted && isSeeker ? (
           <>
             <Link
               href="/pgs"

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
-import { X, UserCheck, Home, Building2, Users, LogOut } from "lucide-react";
+import { X, Building2, Users, LogOut, ShieldCheck } from "lucide-react";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -13,20 +13,10 @@ interface AuthModalProps {
 
 export function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const router = useRouter();
-  const { loginAsDemo, user, role, logout } = useAuth();
+  const { user, role, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<"user" | "owner">("user");
 
   if (!isOpen) return null;
-
-  const handleQuickDemo = (demoRole: "user" | "owner") => {
-    loginAsDemo(demoRole);
-    onClose();
-    if (demoRole === "owner") {
-      router.push("/owner/dashboard");
-    } else {
-      router.push("/pgs");
-    }
-  };
 
   return (
     <div
@@ -49,18 +39,42 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
           <div className="flex items-center gap-2">
             <span className="font-extrabold text-xl genz-gradient-text">PGConnect</span>
             <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-bold">
-              Gurgaon
+              PostgreSQL Auth
             </span>
           </div>
           <h2 className="text-lg sm:text-xl font-black text-on-surface mt-1">
-            {user ? "Account & Role Switcher" : "Welcome to PGConnect"}
+            {user ? "Your Account" : "Sign In or Register"}
           </h2>
           <p className="text-xs text-on-surface-variant">
-            Separate workspaces for PG/Roommate Seekers and PG Owners.
+            Separate workspaces for PG Seekers and PG Owners.
           </p>
         </div>
 
-        {/* Role Selection Tabs */}
+        {user && (
+          <div className="p-4 rounded-2xl bg-surface-subtle border border-border-subtle flex items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-black text-on-surface">{user.name}</div>
+              <div className="text-xs text-on-surface-variant">{user.email}</div>
+              <span className="inline-flex items-center gap-1 mt-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary">
+                <ShieldCheck className="w-3 h-3" />
+                {role === "PG_OWNER" ? "PG Owner Account" : role === "ADMIN" ? "Admin" : "Seeker Account"}
+              </span>
+            </div>
+            <button
+              onClick={async () => {
+                await logout();
+                onClose();
+                router.push("/");
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/10 text-accent-rose hover:bg-rose-500/20 text-xs font-bold cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        )}
+
+        {/* Role Switch Tabs */}
         <div className="grid grid-cols-2 p-1 bg-surface-subtle rounded-2xl border border-border-subtle">
           <button
             type="button"
@@ -88,14 +102,10 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
           </button>
         </div>
 
-        {/* Mode Description & Auth Links */}
+        {/* Role Description & Auth Links */}
         <div className="p-4 rounded-2xl bg-surface-subtle/70 border border-border-subtle flex flex-col gap-3">
           <div className="flex items-start gap-2.5">
-            <div
-              className={`p-2 rounded-xl text-white ${
-                activeTab === "owner" ? "bg-primary" : "bg-secondary"
-              }`}
-            >
+            <div className={`p-2 rounded-xl text-white ${activeTab === "owner" ? "bg-primary" : "bg-secondary"}`}>
               {activeTab === "owner" ? <Building2 className="w-5 h-5" /> : <Users className="w-5 h-5" />}
             </div>
             <div>
@@ -104,8 +114,8 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
               </div>
               <p className="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">
                 {activeTab === "owner"
-                  ? "List your PG properties, manage incoming user inquiries, and chat directly with leads."
-                  : "Browse verified PGs, see who else is interested in a PG, send connections & find roommates."}
+                  ? "Register or sign in as a PG Owner to upload PGs and manage user inquiries."
+                  : "Register or sign in as a Seeker to browse PGs, connect with interested peers & chat."}
               </p>
             </div>
           </div>
@@ -127,63 +137,6 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
             </Link>
           </div>
         </div>
-
-        {/* Demo role switchers */}
-        <div className="flex flex-col gap-2 p-3 bg-surface-subtle rounded-2xl border border-border-subtle">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-            ⚡ Instant 1-Click Demo Access
-          </span>
-          <div className="grid grid-cols-1 gap-1.5">
-            <button
-              type="button"
-              onClick={() => handleQuickDemo("user")}
-              className="flex items-center justify-between p-2.5 rounded-xl bg-pure-white border border-border-subtle hover:border-secondary transition-all text-left cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-secondary" />
-                <div>
-                  <div className="text-xs font-bold text-on-surface">Aarav Mehta (User / Seeker)</div>
-                  <div className="text-[10px] text-on-surface-variant">Sees only PGs, Interested Seekers &amp; Roommates</div>
-                </div>
-              </div>
-              <span className="text-[11px] font-bold text-secondary">Enter →</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleQuickDemo("owner")}
-              className="flex items-center justify-between p-2.5 rounded-xl bg-pure-white border border-border-subtle hover:border-primary transition-all text-left cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <Home className="w-4 h-4 text-primary" />
-                <div>
-                  <div className="text-xs font-bold text-on-surface">Rajesh Sharma (PG Owner)</div>
-                  <div className="text-[10px] text-on-surface-variant">Lists PGs &amp; manages user inquiries</div>
-                </div>
-              </div>
-              <span className="text-[11px] font-bold text-primary">Enter →</span>
-            </button>
-          </div>
-        </div>
-
-        {user && (
-          <div className="flex items-center justify-between pt-2 border-t border-border-subtle">
-            <span className="text-xs text-on-surface-variant">
-              Active: <strong className="text-on-surface">{user.name}</strong> ({role === "PG_OWNER" ? "Owner" : "Seeker"})
-            </span>
-            <button
-              onClick={() => {
-                logout();
-                onClose();
-                router.push("/");
-              }}
-              className="inline-flex items-center gap-1 text-xs font-bold text-accent-rose hover:underline cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );
