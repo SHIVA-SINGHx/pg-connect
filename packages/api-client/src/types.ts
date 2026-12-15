@@ -1,6 +1,6 @@
 /**
  * PGConnect API TypeScript Definitions
- * Auto-aligned with backend FastAPI Pydantic v2 schemas.
+ * Aligned with FastAPI Pydantic v2 schemas and Supabase PostgreSQL models.
  */
 
 export type UserRole = "USER" | "PG_OWNER" | "ADMIN";
@@ -28,9 +28,35 @@ export interface UserUpdate {
   avatar_url?: string | null;
 }
 
-export type GenderPreference = "MALE" | "FEMALE" | "ANY" | "MALE_ONLY" | "FEMALE_ONLY";
-export type ListingStatus = "DRAFT" | "PENDING" | "ACTIVE" | "REJECTED" | "SUSPENDED" | "ARCHIVED" | "PENDING_APPROVAL" | "PUBLISHED";
-export type AvailabilityStatus = "AVAILABLE" | "FULL" | "WAITLIST";
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string | null;
+  role: UserRole;
+  target_area?: string | null;
+  budget?: number | null;
+  diet?: string | null;
+  occupation?: string | null;
+  company?: string | null;
+  property_name?: string | null;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+  expected_role?: UserRole | null;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  user: UserRead;
+}
+
+export type GenderPreference = "MALE" | "FEMALE" | "ANY";
+export type ListingStatus = "DRAFT" | "PENDING" | "ACTIVE" | "REJECTED" | "SUSPENDED" | "ARCHIVED";
+export type AvailabilityStatus = "AVAILABLE" | "PARTIALLY_AVAILABLE" | "FULL";
 export type MediaType = "IMAGE" | "VIDEO" | "FLOOR_PLAN";
 export type RoomSharingType = "SINGLE" | "TWIN" | "TRIPLE" | "FOUR_PLUS";
 
@@ -87,6 +113,7 @@ export interface PGListingBase {
 export interface PGListingCreate extends PGListingBase {
   room_types?: RoomTypeCreate[];
   amenity_ids?: string[];
+  amenities?: string[];
   media?: PGMediaCreate[];
 }
 
@@ -103,6 +130,7 @@ export interface PGListingUpdate {
   gender_preference?: GenderPreference | null;
   house_rules?: string | null;
   available_from?: string | null;
+  availability_status?: AvailabilityStatus | null;
   status?: ListingStatus | null;
 }
 
@@ -110,6 +138,8 @@ export interface PGListingRead extends PGListingBase {
   id: string;
   slug: string;
   owner_id: string;
+  owner_name?: string | null;
+  owner_phone?: string | null;
   availability_status: AvailabilityStatus;
   status: ListingStatus;
   is_verified: boolean;
@@ -117,6 +147,8 @@ export interface PGListingRead extends PGListingBase {
   updated_at: string;
   media: PGMediaRead[];
   room_types: RoomTypeRead[];
+  amenities?: string[];
+  interested_count?: number;
 }
 
 export interface PGListingSearchResult {
@@ -127,11 +159,11 @@ export interface PGListingSearchResult {
   pages: number;
 }
 
-export type Occupation = "STUDENT" | "WORKING_PROFESSIONAL" | "FREELANCER" | "OTHER";
-export type FoodPreference = "VEG" | "NON_VEG" | "VEGAN" | "JAIN" | "ANY";
+export type Occupation = "STUDENT" | "WORKING_PROFESSIONAL" | "SELF_EMPLOYED" | "OTHER";
+export type FoodPreference = "VEGETARIAN" | "NON_VEGETARIAN" | "EGGETARIAN" | "ANY";
 export type SleepSchedule = "EARLY_BIRD" | "NIGHT_OWL" | "FLEXIBLE";
-export type SmokingPreference = "NO_SMOKING" | "SMOKER_OK" | "OUTSIDE_ONLY";
-export type ProfileVisibility = "PUBLIC" | "PRIVATE" | "CONNECTIONS_ONLY";
+export type SmokingPreference = "NO_SMOKING" | "OUTSIDE_ONLY" | "OK_WITH_SMOKING";
+export type ProfileVisibility = "PUBLIC" | "CONNECTIONS" | "HIDDEN";
 
 export interface RoommateProfileBase {
   bio?: string | null;
@@ -187,11 +219,10 @@ export interface MatchResult {
 
 export interface MatchResponse {
   items: MatchResult[];
-  matches?: MatchResult[];
   total: number;
 }
 
-export type InterestStatus = "PENDING" | "ACCEPTED" | "REJECTED";
+export type InterestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "VISIT_SCHEDULED" | "DECLINED";
 export type ConnectionStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "BLOCKED";
 export type NotificationType =
   | "CONNECTION_REQUEST"
@@ -203,17 +234,11 @@ export type NotificationType =
   | "SYSTEM";
 export type ReportReason = "SPAM" | "HARASSMENT" | "FRAUD" | "INAPPROPRIATE_CONTENT" | "OTHER";
 
-export interface SavedPGRead {
-  user_id: string;
-  listing_id: string;
-  created_at: string;
-  listing?: PGListingRead;
-}
-
 export interface InterestCreate {
   message?: string | null;
-  preferred_date?: string | null;
-  phone?: string | null;
+  sharing_type?: string | null;
+  move_in_date?: string | null;
+  is_public_seeker?: boolean;
 }
 
 export interface InterestRead {
@@ -221,7 +246,44 @@ export interface InterestRead {
   user_id: string;
   listing_id: string;
   status: InterestStatus;
+  sharing_type?: string | null;
+  move_in_date?: string | null;
+  is_public_seeker: boolean;
   message?: string | null;
+  created_at: string;
+}
+
+export interface PublicPGInterestRead {
+  id: string;
+  listing_id: string;
+  listing_name: string;
+  listing_area: string;
+  user_id: string;
+  user_name: string;
+  profession: string;
+  company: string;
+  budget: number;
+  move_in_date: string;
+  diet: string;
+  vibe: string;
+  note: string;
+  sharing_type?: string | null;
+  status: InterestStatus;
+  created_at: string;
+}
+
+export interface OwnerInquiryRead {
+  id: string;
+  pg_id: string;
+  pg_name: string;
+  seeker_id: string;
+  seeker_name: string;
+  seeker_phone?: string | null;
+  seeker_email: string;
+  sharing_type: string;
+  move_in_date: string;
+  message: string;
+  status: InterestStatus;
   created_at: string;
 }
 
@@ -238,6 +300,8 @@ export interface ConnectionRead {
   sender_id: string;
   receiver_id: string;
   status: ConnectionStatus;
+  sender_name?: string | null;
+  receiver_name?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -258,10 +322,11 @@ export interface MessageRead {
 export interface ConversationRead {
   id: string;
   listing_id?: string | null;
+  listing_name?: string | null;
   created_at: string;
   latest_message?: MessageRead | null;
   unread_count: number;
-  other_participant?: UserRead;
+  other_participant?: UserRead | null;
 }
 
 export interface NotificationRead {

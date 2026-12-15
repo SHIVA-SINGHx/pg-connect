@@ -3,26 +3,31 @@
  */
 
 import type {
+  AmenityRead,
+  AuthResponse,
   ConnectionCreate,
   ConnectionRead,
   ConnectionUpdate,
   ConversationRead,
   InterestCreate,
   InterestRead,
+  InterestStatus,
+  LoginRequest,
   MatchResponse,
   MessageCreate,
   MessageRead,
   NotificationRead,
+  OwnerInquiryRead,
   PGListingCreate,
   PGListingRead,
   PGListingSearchResult,
   PGListingUpdate,
-  ReportCreate,
+  PublicPGInterestRead,
+  RegisterRequest,
   ReportRead,
   RoommateProfileCreate,
   RoommateProfileRead,
   RoommateProfileUpdate,
-  SavedPGRead,
   UserRead,
   UserUpdate,
 } from "./types";
@@ -30,16 +35,21 @@ import type {
 export interface ClientConfig {
   baseUrl?: string;
   getToken?: () => string | null | Promise<string | null>;
-
 }
 
 export class APIError extends Error {
+  public detail: string;
   constructor(
     public status: number,
     public statusText: string,
     public body: unknown
   ) {
-    super(`API Error ${status} ${statusText}: ${JSON.stringify(body)}`);
+    const detail =
+      typeof body === "object" && body !== null && "detail" in body
+        ? String((body as { detail: unknown }).detail)
+        : `API Error ${status} ${statusText}`;
+    super(detail);
+    this.detail = detail;
     this.name = "APIError";
   }
 }
@@ -89,12 +99,27 @@ export class PGConnectClient {
     return (await res.json()) as T;
   }
 
+  // --- Auth ---
+  auth = {
+    register: (data: RegisterRequest) =>
+      this.request<AuthResponse>("/api/v1/auth/register", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    login: (data: LoginRequest) =>
+      this.request<AuthResponse>("/api/v1/auth/login", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    me: () => this.request<UserRead>("/api/v1/auth/me"),
+  };
+
   // --- Users & Profiles ---
   users = {
     getMe: () => this.request<UserRead>("/api/v1/users/me"),
     updateMe: (data: UserUpdate) =>
       this.request<UserRead>("/api/v1/users/me", {
-        method: "PUT",
+        method: "PATCH",
         body: JSON.stringify(data),
       }),
   };
@@ -116,6 +141,7 @@ export class PGConnectClient {
 
   // --- PG Listings ---
   pgs = {
+    listAmenities: () => this.request<AmenityRead[]>("/api/v1/pgs/amenities"),
     search: (params?: {
       area?: string;
       gender?: string;
@@ -136,23 +162,33 @@ export class PGConnectClient {
     },
     getById: (id: string) => this.request<PGListingRead>(`/api/v1/pgs/${id}`),
     save: (id: string) =>
-      this.request<{ message: string }>(`/api/v1/pgs/${id}/save`, { method: "POST" }),
+      this.request<{ saved: boolean; listing_id: string; message: string }>(`/api/v1/pgs/${id}/save`, {
+        method: "POST",
+      }),
     unsave: (id: string) =>
-      this.request<{ message: string }>(`/api/v1/pgs/${id}/save`, { method: "DELETE" }),
-    listSaved: () => this.request<SavedPGRead[]>("/api/v1/pgs/saved"),
+      this.request<{ saved: boolean; listing_id: string; message: string }>(`/api/v1/pgs/${id}/save`, {
+        method: "DELETE",
+      }),
+    listSaved: () => this.request<PGListingRead[]>("/api/v1/pgs/saved"),
+    listAllInterests: () => this.request<PublicPGInterestRead[]>("/api/v1/pgs/interests/all"),
+    getInterests: (id: string) => this.request<PublicPGInterestRead[]>(`/api/v1/pgs/${id}/interests`),
     expressInterest: (id: string, data?: InterestCreate) =>
       this.request<InterestRead>(`/api/v1/pgs/${id}/interest`, {
         method: "POST",
         body: JSON.stringify(data || {}),
       }),
+    removeInterest: (id: string) =>
+      this.request<{ removed: boolean; listing_id: string }>(`/api/v1/pgs/${id}/interest`, {
+        method: "DELETE",
+      }),
   };
 
   // --- Roommate Matching & Connections ---
   roommates = {
-    getMatches: (params?: { limit?: number; offset?: number }) => {
+    getMatches: (params?: { limit?: number; min_score?: number }) => {
       const query = new URLSearchParams();
       if (params?.limit) query.set("limit", String(params.limit));
-      if (params?.offset) query.set("offset", String(params.offset));
+      if (params?.min_score !== undefined) query.set("min_score", String(params.min_score));
       const qs = query.toString();
       return this.request<MatchResponse>(`/api/v1/matches/roommates${qs ? `?${qs}` : ""}`);
     },
@@ -161,12 +197,7 @@ export class PGConnectClient {
         method: "POST",
         body: JSON.stringify(data),
       }),
-    listConnections: (params?: { status?: string }) => {
-      const query = new URLSearchParams();
-      if (params?.status) query.set("status", params.status);
-      const qs = query.toString();
-      return this.request<ConnectionRead[]>(`/api/v1/connections${qs ? `?${qs}` : ""}`);
-    },
+    listConnections: () => this.request<ConnectionRead[]>("/api/v1/connections"),
     updateConnection: (id: string, data: ConnectionUpdate) =>
       this.request<ConnectionRead>(`/api/v1/connections/${id}`, {
         method: "PATCH",
@@ -177,10 +208,17 @@ export class PGConnectClient {
   // --- Messages & Conversations ---
   messages = {
     getConversations: () => this.request<ConversationRead[]>("/api/v1/messages/conversations"),
-    getMessages: (conversationId: string, params?: { limit?: number; offset?: number }) => {
+    startRoommateConversation: (otherUserId: string) =>
+      this.request<ConversationRead>(`/api/v1/messages/conversations/roommate/${otherUserId}`, {
+        method: "POST",
+      }),
+    startOwnerConversation: (listingId: string) =>
+      this.request<ConversationRead>(`/api/v1/messages/conversations/owner/${listingId}`, {
+        method: "POST",
+      }),
+    getMessages: (conversationId: string, params?: { limit?: number }) => {
       const query = new URLSearchParams();
       if (params?.limit) query.set("limit", String(params.limit));
-      if (params?.offset) query.set("offset", String(params.offset));
       const qs = query.toString();
       return this.request<MessageRead[]>(
         `/api/v1/messages/conversations/${conversationId}/messages${qs ? `?${qs}` : ""}`
@@ -195,13 +233,13 @@ export class PGConnectClient {
 
   // --- Notifications ---
   notifications = {
-    list: (params?: { unread_only?: boolean; limit?: number }) => {
+    list: (params?: { limit?: number }) => {
       const query = new URLSearchParams();
-      if (params?.unread_only) query.set("unread_only", "true");
       if (params?.limit) query.set("limit", String(params.limit));
       const qs = query.toString();
       return this.request<NotificationRead[]>(`/api/v1/notifications${qs ? `?${qs}` : ""}`);
     },
+    unreadCount: () => this.request<{ unread_count: number }>("/api/v1/notifications/unread-count"),
     markRead: (id: string) =>
       this.request<{ message: string }>(`/api/v1/notifications/${id}/read`, {
         method: "PATCH",
@@ -225,12 +263,26 @@ export class PGConnectClient {
         method: "PUT",
         body: JSON.stringify(data),
       }),
+    deleteListing: (id: string) =>
+      this.request<void>(`/api/v1/owner/listings/${id}`, {
+        method: "DELETE",
+      }),
     getInquiries: (listingId?: string) => {
       const query = new URLSearchParams();
       if (listingId) query.set("listing_id", listingId);
       const qs = query.toString();
-      return this.request<InterestRead[]>(`/api/v1/owner/inquiries${qs ? `?${qs}` : ""}`);
+      return this.request<OwnerInquiryRead[]>(`/api/v1/owner/inquiries${qs ? `?${qs}` : ""}`);
     },
+    updateInquiryStatus: (inquiryId: string, status: InterestStatus) =>
+      this.request<OwnerInquiryRead>(`/api/v1/owner/inquiries/${inquiryId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
+    promoteListing: (listingId: string, promotionType: "FEATURED" | "URGENT" = "FEATURED") =>
+      this.request<{ status: string; promotion_id: string; type: string }>(
+        `/api/v1/owner/listings/${listingId}/promote?promotion_type=${promotionType}`,
+        { method: "POST" }
+      ),
   };
 
   // --- Admin Moderation ---
@@ -241,16 +293,10 @@ export class PGConnectClient {
         method: "POST",
       }),
     rejectListing: (id: string, reason?: string) =>
-      this.request<PGListingRead>(`/api/v1/admin/listings/${id}/reject`, {
+      this.request<PGListingRead>(`/api/v1/admin/listings/${id}/reject?reason=${encodeURIComponent(reason || "Rejected")}`, {
         method: "POST",
-        body: JSON.stringify({ reason }),
       }),
-    getReports: (params?: { unresolved_only?: boolean }) => {
-      const query = new URLSearchParams();
-      if (params?.unresolved_only) query.set("unresolved_only", "true");
-      const qs = query.toString();
-      return this.request<ReportRead[]>(`/api/v1/admin/reports${qs ? `?${qs}` : ""}`);
-    },
+    getReports: () => this.request<ReportRead[]>("/api/v1/admin/reports"),
     resolveReport: (id: string) =>
       this.request<ReportRead>(`/api/v1/admin/reports/${id}/resolve`, {
         method: "POST",
