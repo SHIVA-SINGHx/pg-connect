@@ -74,6 +74,7 @@ class PGListingBase(BaseModel):
 class PGListingCreate(PGListingBase):
     room_types: list[RoomTypeCreate] = Field(default_factory=list)
     amenity_ids: list[uuid.UUID] = Field(default_factory=list)
+    amenities: list[str] = Field(default_factory=list)
     media: list[PGMediaCreate] = Field(default_factory=list)
 
 
@@ -90,6 +91,7 @@ class PGListingUpdate(BaseModel):
     gender_preference: GenderPreference | None = None
     house_rules: str | None = None
     available_from: date | None = None
+    availability_status: AvailabilityStatus | None = None
     status: ListingStatus | None = None
 
 
@@ -99,6 +101,8 @@ class PGListingRead(PGListingBase):
     id: uuid.UUID
     slug: str
     owner_id: uuid.UUID
+    owner_name: str | None = None
+    owner_phone: str | None = None
     availability_status: AvailabilityStatus
     status: ListingStatus
     is_verified: bool
@@ -106,6 +110,8 @@ class PGListingRead(PGListingBase):
     updated_at: datetime
     media: list[PGMediaRead] = Field(default_factory=list)
     room_types: list[RoomTypeRead] = Field(default_factory=list)
+    amenities: list[str] = Field(default_factory=list)
+    interested_count: int = 0
 
 
 class PGListingSearchResult(BaseModel):

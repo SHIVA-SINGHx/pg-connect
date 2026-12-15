@@ -89,6 +89,7 @@ async def register_user(
             detail="An account with this email already exists. Please sign in instead.",
         )
 
+
     role = data.role if data.role in (UserRole.USER, UserRole.PG_OWNER) else UserRole.USER
     user_id = uuid.uuid4()
     user = User(

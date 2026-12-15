@@ -6,14 +6,16 @@ import math
 import uuid
 from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import get_current_user, require_role
 from app.db.session import get_db
-from app.models.listing import GenderPreference
+from app.models.listing import Amenity, GenderPreference
 from app.models.user import User, UserRole
-from app.schemas.interaction import InterestCreate, InterestRead
+from app.schemas.interaction import InterestCreate, InterestRead, PublicPGInterestRead
 from app.schemas.listing import (
+    AmenityRead,
     PGListingCreate,
     PGListingRead,
     PGListingSearchResult,
@@ -22,6 +24,12 @@ from app.schemas.listing import (
 from app.services.pg_service import PGService
 
 router = APIRouter()
+
+
+@router.get("/amenities", response_model=list[AmenityRead])
+async def list_amenities(db: Annotated[AsyncSession, Depends(get_db)]) -> list[Amenity]:
+    """List available amenities for PG listings."""
+    return list((await db.execute(select(Amenity).order_by(Amenity.name.asc()))).scalars().all())
 
 
 @router.get("", response_model=PGListingSearchResult)
@@ -60,7 +68,7 @@ async def create_pg(
     current_user: Annotated[User, Depends(require_role(UserRole.PG_OWNER, UserRole.ADMIN))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> PGListingRead:
-    """Create a new PG listing (Owners and Admins only). Sets status to PENDING for moderation."""
+    """Create a new PG listing (Owners and Admins only)."""
     service = PGService(db)
     return await service.create_listing(current_user, listing_data)
 
@@ -75,6 +83,15 @@ async def get_my_saved_pgs(
     return await service.get_saved_pgs(current_user)
 
 
+@router.get("/interests/all", response_model=list[PublicPGInterestRead])
+async def get_all_pg_interests(
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> list[PublicPGInterestRead]:
+    """Retrieve all seekers publicly interested in PGs across Gurgaon."""
+    service = PGService(db)
+    return await service.get_public_interests()
+
+
 @router.get("/{listing_id}", response_model=PGListingRead)
 async def get_pg_detail(
     listing_id: uuid.UUID,
@@ -82,7 +99,17 @@ async def get_pg_detail(
 ) -> PGListingRead:
     """Retrieve detailed information for a specific PG."""
     service = PGService(db)
-    return await service.get_by_id(listing_id)
+    return await service.get_by_id_serialized(listing_id)
+
+
+@router.get("/{listing_id}/interests", response_model=list[PublicPGInterestRead])
+async def get_pg_interests(
+    listing_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> list[PublicPGInterestRead]:
+    """List seekers currently interested in this specific PG."""
+    service = PGService(db)
+    return await service.get_public_interests(listing_id=listing_id)
 
 
 @router.patch("/{listing_id}", response_model=PGListingRead)
@@ -119,4 +146,23 @@ async def express_interest(
 ) -> InterestRead:
     """Express interest or book a visit for a PG."""
     service = PGService(db)
-    return await service.express_interest(current_user, listing_id, interest_data.message)
+    return await service.express_interest(
+        current_user,
+        listing_id,
+        message=interest_data.message,
+        sharing_type=interest_data.sharing_type,
+        move_in_date=interest_data.move_in_date,
+        is_public_seeker=interest_data.is_public_seeker,
+    )
+
+
+@router.delete("/{listing_id}/interest")
+async def remove_interest(
+    listing_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict:
+    """Remove current user's interest from a PG."""
+    service = PGService(db)
+    removed = await service.remove_interest(current_user, listing_id)
+    return {"removed": removed, "listing_id": str(listing_id)}

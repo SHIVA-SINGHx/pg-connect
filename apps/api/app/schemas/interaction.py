@@ -12,6 +12,7 @@ from app.models.interactions import (
     NotificationType,
     ReportReason,
 )
+from app.schemas.user import UserRead
 
 
 class SavedPGRead(BaseModel):
@@ -24,6 +25,9 @@ class SavedPGRead(BaseModel):
 
 class InterestCreate(BaseModel):
     message: str | None = None
+    sharing_type: str | None = None
+    move_in_date: str | None = None
+    is_public_seeker: bool = True
 
 
 class InterestRead(BaseModel):
@@ -33,8 +37,49 @@ class InterestRead(BaseModel):
     user_id: uuid.UUID
     listing_id: uuid.UUID
     status: InterestStatus
+    sharing_type: str | None = None
+    move_in_date: str | None = None
+    is_public_seeker: bool = True
     message: str | None = None
     created_at: datetime
+
+
+class PublicPGInterestRead(BaseModel):
+    id: uuid.UUID
+    listing_id: uuid.UUID
+    listing_name: str
+    listing_area: str
+    user_id: uuid.UUID
+    user_name: str
+    profession: str
+    company: str
+    budget: int
+    move_in_date: str
+    diet: str
+    vibe: str
+    note: str
+    sharing_type: str | None = None
+    status: InterestStatus
+    created_at: datetime
+
+
+class OwnerInquiryRead(BaseModel):
+    id: uuid.UUID
+    pg_id: uuid.UUID
+    pg_name: str
+    seeker_id: uuid.UUID
+    seeker_name: str
+    seeker_phone: str | None = None
+    seeker_email: str
+    sharing_type: str
+    move_in_date: str
+    message: str
+    status: InterestStatus
+    created_at: datetime
+
+
+class InquiryStatusUpdate(BaseModel):
+    status: InterestStatus
 
 
 class ConnectionCreate(BaseModel):
@@ -52,6 +97,8 @@ class ConnectionRead(BaseModel):
     sender_id: uuid.UUID
     receiver_id: uuid.UUID
     status: ConnectionStatus
+    sender_name: str | None = None
+    receiver_name: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -76,9 +123,11 @@ class ConversationRead(BaseModel):
 
     id: uuid.UUID
     listing_id: uuid.UUID | None = None
+    listing_name: str | None = None
     created_at: datetime
     latest_message: MessageRead | None = None
     unread_count: int = 0
+    other_participant: UserRead | None = None
 
 
 class NotificationRead(BaseModel):
