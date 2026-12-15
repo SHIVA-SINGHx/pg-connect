@@ -3,13 +3,11 @@ PGConnect API — Chat and Messaging service.
 """
 
 import uuid
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
 from app.models.interactions import (
-    Connection,
-    ConnectionStatus,
     Conversation,
     ConversationParticipant,
     Message,
@@ -17,6 +15,8 @@ from app.models.interactions import (
 )
 from app.models.listing import PGListing
 from app.models.user import User
+from app.schemas.interaction import ConversationRead, MessageRead
+from app.schemas.user import UserRead
 from app.services.notification_service import NotificationService
 
 
@@ -27,20 +27,16 @@ class ChatService:
 
     async def get_or_create_roommate_conversation(
         self, user_a: User, user_b_id: uuid.UUID
-    ) -> Conversation:
-        conn_stmt = select(Connection).where(
-            or_(
-                (Connection.sender_id == user_a.id) & (Connection.receiver_id == user_b_id),
-                (Connection.sender_id == user_b_id) & (Connection.receiver_id == user_a.id),
-            ),
-            Connection.status == ConnectionStatus.ACCEPTED,
-        )
-        conn = (await self.db.execute(conn_stmt)).scalar_one_or_none()
-        if not conn:
+    ) -> ConversationRead:
+        if user_a.id == user_b_id:
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="You must have an accepted roommate connection before messaging",
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot start a conversation with yourself",
             )
+
+        other_user = (await self.db.execute(select(User).where(User.id == user_b_id))).scalar_one_or_none()
+        if not other_user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
         conv_stmt = (
             select(Conversation)
@@ -54,7 +50,7 @@ class ChatService:
         )
         existing = (await self.db.execute(conv_stmt)).scalar_one_or_none()
         if existing:
-            return existing
+            return await self._serialize_conversation(existing, user_a)
 
         conv = Conversation(listing_id=None)
         self.db.add(conv)
@@ -66,14 +62,20 @@ class ChatService:
 
         await self.db.commit()
         await self.db.refresh(conv)
-        return conv
+        return await self._serialize_conversation(conv, user_a)
 
     async def get_or_create_owner_conversation(
         self, tenant: User, listing_id: uuid.UUID
-    ) -> Conversation:
+    ) -> ConversationRead:
         listing = (await self.db.execute(select(PGListing).where(PGListing.id == listing_id))).scalar_one_or_none()
         if not listing:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
+
+        if listing.owner_id == tenant.id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot message yourself about your own listing",
+            )
 
         conv_stmt = (
             select(Conversation)
@@ -85,7 +87,7 @@ class ChatService:
         )
         existing = (await self.db.execute(conv_stmt)).scalar_one_or_none()
         if existing:
-            return existing
+            return await self._serialize_conversation(existing, tenant)
 
         conv = Conversation(listing_id=listing_id)
         self.db.add(conv)
@@ -97,7 +99,7 @@ class ChatService:
 
         await self.db.commit()
         await self.db.refresh(conv)
-        return conv
+        return await self._serialize_conversation(conv, tenant)
 
     async def send_message(self, user: User, conversation_id: uuid.UUID, body: str) -> Message:
         part_stmt = select(ConversationParticipant).where(
@@ -165,11 +167,64 @@ class ChatService:
 
         return messages
 
-    async def get_my_conversations(self, user: User) -> list[Conversation]:
+    async def _serialize_conversation(self, conv: Conversation, current_user: User) -> ConversationRead:
+        other_user = (
+            await self.db.execute(
+                select(User)
+                .join(ConversationParticipant, User.id == ConversationParticipant.user_id)
+                .where(
+                    ConversationParticipant.conversation_id == conv.id,
+                    ConversationParticipant.user_id != current_user.id,
+                )
+            )
+        ).scalar_one_or_none()
+
+        latest_msg = (
+            await self.db.execute(
+                select(Message)
+                .where(Message.conversation_id == conv.id)
+                .order_by(Message.created_at.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+
+        unread_count = (
+            await self.db.execute(
+                select(func.count(Message.id)).where(
+                    Message.conversation_id == conv.id,
+                    Message.sender_id != current_user.id,
+                    Message.read_at.is_(None),
+                )
+            )
+        ).scalar() or 0
+
+        listing_name: str | None = None
+        if conv.listing_id:
+            listing_name = (
+                await self.db.execute(select(PGListing.name).where(PGListing.id == conv.listing_id))
+            ).scalar_one_or_none()
+
+        return ConversationRead(
+            id=conv.id,
+            listing_id=conv.listing_id,
+            listing_name=listing_name,
+            created_at=conv.created_at,
+            latest_message=MessageRead.model_validate(latest_msg) if latest_msg else None,
+            unread_count=int(unread_count),
+            other_participant=UserRead.model_validate(other_user) if other_user else None,
+        )
+
+    async def get_my_conversations(self, user: User) -> list[ConversationRead]:
         stmt = (
             select(Conversation)
             .join(ConversationParticipant, Conversation.id == ConversationParticipant.conversation_id)
             .where(ConversationParticipant.user_id == user.id)
             .order_by(Conversation.created_at.desc())
         )
-        return list((await self.db.execute(stmt)).scalars().all())
+        convs = list((await self.db.execute(stmt)).scalars().all())
+        serialized = [await self._serialize_conversation(c, user) for c in convs]
+        serialized.sort(
+            key=lambda c: c.latest_message.created_at if c.latest_message else c.created_at,
+            reverse=True,
+        )
+        return serialized

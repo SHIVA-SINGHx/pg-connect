@@ -21,7 +21,7 @@ router = APIRouter()
 async def list_conversations(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> list[Conversation]:
+) -> list[ConversationRead]:
     """Retrieve all conversation threads for current user."""
     service = ChatService(db)
     return await service.get_my_conversations(current_user)
@@ -32,8 +32,8 @@ async def start_roommate_conversation(
     other_user_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> Conversation:
-    """Get or initialize direct message thread with an accepted roommate connection."""
+) -> ConversationRead:
+    """Get or initialize direct message thread with another user/seeker."""
     service = ChatService(db)
     return await service.get_or_create_roommate_conversation(current_user, other_user_id)
 
@@ -43,7 +43,7 @@ async def start_owner_conversation(
     listing_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> Conversation:
+) -> ConversationRead:
     """Get or initialize inquiry thread with a PG owner."""
     service = ChatService(db)
     return await service.get_or_create_owner_conversation(current_user, listing_id)

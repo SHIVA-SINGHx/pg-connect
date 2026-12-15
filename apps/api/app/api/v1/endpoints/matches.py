@@ -20,7 +20,7 @@ router = APIRouter()
 async def get_roommate_matches(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
-    min_score: int = Query(30, ge=0, le=100),
+    min_score: int = Query(0, ge=0, le=100),
     limit: int = Query(50, ge=1, le=100),
 ) -> MatchResponse:
     """

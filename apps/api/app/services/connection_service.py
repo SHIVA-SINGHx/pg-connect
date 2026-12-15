@@ -9,6 +9,7 @@ from fastapi import HTTPException, status
 
 from app.models.interactions import Connection, ConnectionStatus, NotificationType
 from app.models.user import User
+from app.schemas.interaction import ConnectionRead
 from app.services.notification_service import NotificationService
 
 
@@ -34,16 +35,7 @@ class ConnectionService:
         if existing:
             if existing.status == ConnectionStatus.BLOCKED:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unable to connect")
-            if existing.status == ConnectionStatus.PENDING:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="A connection request is already pending",
-                )
-            if existing.status == ConnectionStatus.ACCEPTED:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="You are already connected",
-                )
+            return existing
 
         connection = Connection(
             sender_id=sender.id,
@@ -57,8 +49,8 @@ class ConnectionService:
         await self.notification_service.create_notification(
             user_id=receiver_id,
             type=NotificationType.CONNECTION_REQUEST,
-            title="New Roommate Connection Request",
-            body=f"{sender.name} sent you a connection request to team up as roommates.",
+            title="New Connection Request",
+            body=f"{sender.name} sent you a connection request to team up!",
             resource_type="connection",
             resource_id=str(connection.id),
         )
@@ -92,17 +84,36 @@ class ConnectionService:
                 user_id=connection.sender_id,
                 type=NotificationType.CONNECTION_ACCEPTED,
                 title="Connection Request Accepted!",
-                body=f"{user.name} accepted your roommate connection request. You can now chat!",
+                body=f"{user.name} accepted your connection request. You can now chat!",
                 resource_type="connection",
                 resource_id=str(connection.id),
             )
 
         return connection
 
-    async def get_my_connections(self, user: User) -> list[Connection]:
+    async def get_my_connections(self, user: User) -> list[ConnectionRead]:
         stmt = (
             select(Connection)
             .where(or_(Connection.sender_id == user.id, Connection.receiver_id == user.id))
             .order_by(Connection.updated_at.desc())
         )
-        return list((await self.db.execute(stmt)).scalars().all())
+        conns = list((await self.db.execute(stmt)).scalars().all())
+        user_ids = {c.sender_id for c in conns} | {c.receiver_id for c in conns}
+        users_map: dict[uuid.UUID, str] = {}
+        if user_ids:
+            urows = (await self.db.execute(select(User).where(User.id.in_(user_ids)))).scalars().all()
+            users_map = {u.id: u.name for u in urows}
+
+        return [
+            ConnectionRead(
+                id=c.id,
+                sender_id=c.sender_id,
+                receiver_id=c.receiver_id,
+                status=c.status,
+                sender_name=users_map.get(c.sender_id),
+                receiver_name=users_map.get(c.receiver_id),
+                created_at=c.created_at,
+                updated_at=c.updated_at,
+            )
+            for c in conns
+        ]

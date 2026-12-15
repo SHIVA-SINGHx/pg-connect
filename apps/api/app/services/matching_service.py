@@ -16,7 +16,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.interactions import Connection, ConnectionStatus
 from app.models.roommate import FoodPreference, ProfileVisibility, RoommateProfile, SleepSchedule, SmokingPreference
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.matching import MatchResult
 from app.schemas.roommate import RoommateProfileRead
 from app.schemas.user import UserRead
@@ -130,7 +130,7 @@ class MatchingService:
     async def get_matches_for_user(
         self,
         current_user: User,
-        min_score: int = 40,
+        min_score: int = 0,
         limit: int = 50,
     ) -> list[MatchResult]:
         profile_stmt = select(RoommateProfile).where(RoommateProfile.user_id == current_user.id)
@@ -152,6 +152,7 @@ class MatchingService:
             .join(User, RoommateProfile.user_id == User.id)
             .where(
                 RoommateProfile.user_id != current_user.id,
+                User.role == UserRole.USER,
                 RoommateProfile.is_discoverable == True,
                 RoommateProfile.profile_visibility != ProfileVisibility.HIDDEN,
                 not_(RoommateProfile.user_id.in_(blocked_ids)) if blocked_ids else True,

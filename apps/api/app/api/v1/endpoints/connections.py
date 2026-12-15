@@ -21,7 +21,7 @@ router = APIRouter()
 async def get_my_connections(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> list[Connection]:
+) -> list[ConnectionRead]:
     """List all sent and received roommate connection requests."""
     service = ConnectionService(db)
     return await service.get_my_connections(current_user)
