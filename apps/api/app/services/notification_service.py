@@ -48,7 +48,6 @@ class NotificationService:
             notification_id=notif.id,
             channel=DeliveryChannel.IN_APP,
             status=DeliveryStatus.SENT,
-            attempt_count=1,
         )
         self.db.add(delivery_in_app)
 
@@ -57,7 +56,6 @@ class NotificationService:
             notification_id=notif.id,
             channel=DeliveryChannel.EMAIL,
             status=DeliveryStatus.PENDING,
-            attempt_count=0,
         )
         self.db.add(delivery_email)
 

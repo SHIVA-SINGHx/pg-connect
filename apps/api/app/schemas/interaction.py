@@ -114,7 +114,6 @@ class MessageRead(BaseModel):
     conversation_id: uuid.UUID
     sender_id: uuid.UUID
     body: str
-    read_at: datetime | None = None
     created_at: datetime
 
 

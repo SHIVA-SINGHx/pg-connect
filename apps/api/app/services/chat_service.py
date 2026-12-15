@@ -154,13 +154,12 @@ class ChatService:
         messages = list((await self.db.execute(stmt)).scalars().all())
 
         unread_stmt = (
-            update(Message)
+            update(ConversationParticipant)
             .where(
-                Message.conversation_id == conversation_id,
-                Message.sender_id != user.id,
-                Message.read_at.is_(None),
+                ConversationParticipant.conversation_id == conversation_id,
+                ConversationParticipant.user_id == user.id,
             )
-            .values(read_at=func.now())
+            .values(last_read_at=func.now())
         )
         await self.db.execute(unread_stmt)
         await self.db.commit()
@@ -188,15 +187,22 @@ class ChatService:
             )
         ).scalar_one_or_none()
 
-        unread_count = (
+        my_part = (
             await self.db.execute(
-                select(func.count(Message.id)).where(
-                    Message.conversation_id == conv.id,
-                    Message.sender_id != current_user.id,
-                    Message.read_at.is_(None),
+                select(ConversationParticipant).where(
+                    ConversationParticipant.conversation_id == conv.id,
+                    ConversationParticipant.user_id == current_user.id,
                 )
             )
-        ).scalar() or 0
+        ).scalar_one_or_none()
+
+        unread_query = select(func.count(Message.id)).where(
+            Message.conversation_id == conv.id,
+            Message.sender_id != current_user.id,
+        )
+        if my_part and my_part.last_read_at:
+            unread_query = unread_query.where(Message.created_at > my_part.last_read_at)
+        unread_count = (await self.db.execute(unread_query)).scalar() or 0
 
         listing_name: str | None = None
         if conv.listing_id:
