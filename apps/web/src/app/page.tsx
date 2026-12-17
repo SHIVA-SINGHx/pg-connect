@@ -453,10 +453,6 @@ export default function HomePage() {
               <div className="text-xl sm:text-2xl font-black text-primary">0%</div>
               <div className="text-[11px] sm:text-xs font-medium text-on-surface-variant">Brokerage Fee</div>
             </div>
-            <div>
-              <div className="text-xl sm:text-2xl font-black text-secondary">100%</div>
-              <div className="text-[11px] sm:text-xs font-medium text-on-surface-variant">Real PostgreSQL Data</div>
-            </div>
           </div>
         </div>
       </section>

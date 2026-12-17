@@ -7,6 +7,7 @@ if sys.platform == "win32":
 
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
@@ -24,7 +25,8 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    url = get_settings().database_url
+    settings = get_settings()
+    url = settings.database_url_direct or settings.database_url
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -44,8 +46,12 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_async_migrations() -> None:
+    settings = get_settings()
     configuration = config.get_section(config.config_ini_section, {})
-    configuration["sqlalchemy.url"] = get_settings().database_url
+    migration_url = settings.database_url_direct or settings.database_url
+    configuration["sqlalchemy.url"] = make_url(migration_url).set(
+        drivername="postgresql+asyncpg"
+    ).render_as_string(hide_password=False)
 
     connectable = async_engine_from_config(
         configuration,

@@ -93,20 +93,34 @@ PgConnect/
 Make sure **Docker Desktop** is running, then from the repository root:
 
 ```bash
-cd infra
-docker compose up --build
+docker compose --env-file .env -f infra/docker-compose.yml up --build -d postgres redis worker web
 ```
 
-This starts all 5 services:
+On Windows, run the API in a separate PowerShell terminal so it can reach Supabase's
+direct IPv6 database endpoint:
+
+```powershell
+cd apps\api
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Docker Compose reads the root `.env` when passed with `--env-file`. Set `DATABASE_URL`
+and optionally `DATABASE_URL_DIRECT` there. The API's Alembic migrations use
+`DATABASE_URL_DIRECT` when it is set. To run the API in a container instead, use the
+`container-api` profile only when the container network can reach the configured
+database endpoint.
+
+The Compose command starts these four services:
 - **Frontend (`web`)**: [http://localhost:3000](http://localhost:3000)
-- **Backend API (`api`)**: [http://localhost:8000](http://localhost:8000) (Swagger Docs at [http://localhost:8000/docs](http://localhost:8000/docs))
 - **PostgreSQL (`postgres`)**: `localhost:5432`
 - **Redis (`redis`)**: `localhost:6379`
 - **Background Worker (`worker`)**
+- Start the **Backend API** separately as shown above: [http://localhost:8000](http://localhost:8000) (Swagger Docs at [http://localhost:8000/docs](http://localhost:8000/docs))
 
 To stop all containers:
 ```bash
-docker compose down
+docker compose --env-file .env -f infra/docker-compose.yml down
 ```
 
 ---
