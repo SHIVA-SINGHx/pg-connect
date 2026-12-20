@@ -4,19 +4,19 @@ Handles real PBKDF2 password hashing, HS256 JWT issuing/verification,
 optional Supabase JWT verification, and RBAC.
 """
 
-from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import secrets
-from typing import Annotated
 import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
 import jwt
+import structlog
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-import structlog
 
 from app.core.config import get_settings
 from app.db.session import get_db
@@ -50,7 +50,7 @@ def verify_password(password: str, stored_hash: str | None) -> bool:
 def create_access_token(user: User, expires_days: int = 7) -> str:
     """Issue a signed HS256 JWT token for an authenticated User."""
     settings = get_settings()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": str(user.id),
         "auth_user_id": user.auth_user_id,
@@ -62,6 +62,22 @@ def create_access_token(user: User, expires_days: int = 7) -> str:
         "exp": int((now + timedelta(days=expires_days)).timestamp()),
     }
     return jwt.encode(payload, settings.api_secret_key, algorithm="HS256")
+
+
+def create_email_verification_token(user: User) -> str:
+    settings = get_settings()
+    now = datetime.now(UTC)
+    return jwt.encode(
+        {
+            "sub": str(user.id),
+            "email": user.email,
+            "purpose": "email_verification",
+            "iat": int(now.timestamp()),
+            "exp": int((now + timedelta(hours=1)).timestamp()),
+        },
+        settings.api_secret_key,
+        algorithm="HS256",
+    )
 
 
 class AuthUserPayload:

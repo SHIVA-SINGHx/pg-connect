@@ -24,11 +24,13 @@ import type {
   PGListingUpdate,
   PublicPGInterestRead,
   RegisterRequest,
+  RegisterResponse,
   ReportRead,
   RoommateProfileCreate,
   RoommateProfileRead,
   RoommateProfileUpdate,
   UserRead,
+  UserRole,
   UserUpdate,
 } from "./types";
 
@@ -102,7 +104,7 @@ export class PGConnectClient {
   // --- Auth ---
   auth = {
     register: (data: RegisterRequest) =>
-      this.request<AuthResponse>("/api/v1/auth/register", {
+      this.request<RegisterResponse>("/api/v1/auth/register", {
         method: "POST",
         body: JSON.stringify(data),
       }),
@@ -110,6 +112,21 @@ export class PGConnectClient {
       this.request<AuthResponse>("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify(data),
+      }),
+    google: (credential: string, expected_role: UserRole) =>
+      this.request<AuthResponse>("/api/v1/auth/google", {
+        method: "POST",
+        body: JSON.stringify({ credential, expected_role }),
+      }),
+    verifyEmail: (token: string) =>
+      this.request<{ message: string }>("/api/v1/auth/verify-email", {
+        method: "POST",
+        body: JSON.stringify({ token }),
+      }),
+    resendVerification: (email: string) =>
+      this.request<{ message: string }>("/api/v1/auth/resend-verification", {
+        method: "POST",
+        body: JSON.stringify({ email }),
       }),
     me: () => this.request<UserRead>("/api/v1/auth/me"),
   };

@@ -54,6 +54,11 @@ export interface AuthResponse {
   user: UserRead;
 }
 
+export interface RegisterResponse {
+  email: string;
+  message: string;
+}
+
 export type GenderPreference = "MALE" | "FEMALE" | "ANY";
 export type ListingStatus = "DRAFT" | "PENDING" | "ACTIVE" | "REJECTED" | "SUSPENDED" | "ARCHIVED";
 export type AvailabilityStatus = "AVAILABLE" | "PARTIALLY_AVAILABLE" | "FULL";

@@ -60,10 +60,18 @@ class Settings(BaseSettings):
     supabase_service_role_key: str = ""
     supabase_storage_bucket_pg_media: str = "pg-media"
 
-    # ---- Email (optional) -----------------------------------
-    email_provider: str | None = None
-    email_api_key: str | None = None
+    # ---- Email ----------------------------------------------
+    email_smtp_host: str = ""
+    email_smtp_port: int = 587
+    email_smtp_username: str = ""
+    email_smtp_password: str = ""
+    email_smtp_start_tls: bool = True
+    email_smtp_use_tls: bool = False
     email_from_address: str = "noreply@pgconnect.in"
+    frontend_url: str = "http://localhost:3000"
+
+    # ---- Google OAuth ---------------------------------------
+    google_client_id: str = ""
 
     # ---- Pagination defaults --------------------------------
     default_page_size: int = 20

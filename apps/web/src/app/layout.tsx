@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Suspense } from "react";
 import { AuthProvider } from "@/lib/auth-context";
 import { ThemeProvider } from "@/lib/theme-context";
+import { GoogleAuthProvider } from "@/components/auth/GoogleSignInButton";
 
 export const metadata: Metadata = {
   title: "PGConnect — Find your space. Find your vibe.",
@@ -46,13 +47,15 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-surface text-on-surface pb-16 lg:pb-0 transition-colors duration-200">
         <ThemeProvider>
-          <AuthProvider>
-            <Suspense fallback={<div className="h-16 bg-pure-white border-b border-border-subtle" />}>
-              <Navbar />
-            </Suspense>
-            <div className="flex-1 flex flex-col">{children}</div>
-            <Footer />
-          </AuthProvider>
+          <GoogleAuthProvider>
+            <AuthProvider>
+              <Suspense fallback={<div className="h-16 bg-pure-white border-b border-border-subtle" />}>
+                <Navbar />
+              </Suspense>
+              <div className="flex-1 flex flex-col">{children}</div>
+              <Footer />
+            </AuthProvider>
+          </GoogleAuthProvider>
         </ThemeProvider>
       </body>
     </html>

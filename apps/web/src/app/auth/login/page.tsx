@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Building2, Users, Lock, Mail, ArrowRight, Sparkles } from "lucide-react";
 import { useAuth, UserRole } from "@/lib/auth-context";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 
 function LoginForm() {
   const router = useRouter();
@@ -160,6 +161,17 @@ function LoginForm() {
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
+
+        <div className="flex items-center gap-3 text-[10px] font-semibold text-on-surface-variant">
+          <span className="h-px flex-1 bg-border-subtle" />
+          OR
+          <span className="h-px flex-1 bg-border-subtle" />
+        </div>
+        <GoogleSignInButton
+          role={selectedRole}
+          redirectUrl={redirectUrl}
+          onError={setErrorMsg}
+        />
 
         <p className="text-center text-xs text-on-surface-variant">
           New to PGConnect?{" "}

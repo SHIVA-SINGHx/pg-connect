@@ -10,6 +10,7 @@ It enforces **strict role-based authentication and separation** between **Seeker
 
 ### 1. 🔐 Role-Based Authentication (Seeker vs PG Owner)
 Authentication happens upfront and tailors the entire app experience based on role:
+- **Google Sign-In + verified email**: Password registrations must verify an emailed link before login. Google accounts are accepted only when Google confirms the email address.
 - **Seeker (`USER`)**:
   - Sees **only Seeker features**: Explore PGs, Who's Interested in PGs, Roommate Matching, Saved Shortlist, Profile, Notifications, and Live Chat.
   - Owner listing tools and Owner Dashboard are hidden from Seeker navigation and role-gated.
@@ -117,6 +118,15 @@ The Compose command starts these four services:
 - **Redis (`redis`)**: `localhost:6379`
 - **Background Worker (`worker`)**
 - Start the **Backend API** separately as shown above: [http://localhost:8000](http://localhost:8000) (Swagger Docs at [http://localhost:8000/docs](http://localhost:8000/docs))
+
+#### Authentication setup
+
+Apply database changes with `alembic upgrade head` from `apps/api`. Configure the following environment values before enabling these flows. For local API runs, put backend values in `apps/api/.env` (or export them in the shell); for local web runs, put `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `apps/web/.env.local`. Docker Compose reads the root `.env`.
+- `GOOGLE_CLIENT_ID` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID`: the same Google OAuth Web client ID. Add your web app's origins (for example `http://localhost:3000`) in Google Cloud Console.
+- `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD`, and `EMAIL_FROM_ADDRESS`: SMTP delivery for one-hour email-verification links. For Gmail, use an App Password (not your Google account password).
+- `FRONTEND_URL`: public frontend origin used in verification links.
+
+Password registration stays disabled until SMTP is configured; Google sign-in does not need SMTP because Google supplies a verified email claim.
 
 To stop all containers:
 ```bash

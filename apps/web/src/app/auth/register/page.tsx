@@ -2,12 +2,14 @@
 
 import { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Building2, Users, Lock, Mail, User, Phone, ArrowRight, Sparkles } from "lucide-react";
 import { useAuth, UserRole } from "@/lib/auth-context";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import { api } from "@/lib/api";
+import { APIError } from "@pgconnect/api-client";
 
 function RegisterForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get("redirect");
   const initialRole = searchParams.get("role") === "owner" ? "PG_OWNER" : "USER";
@@ -31,6 +33,10 @@ function RegisterForm() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [resendMessage, setResendMessage] = useState("");
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [verificationNotice, setVerificationNotice] = useState("");
+  const [resending, setResending] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,7 +48,7 @@ function RegisterForm() {
     setErrorMsg("");
 
     try {
-      const created = await register({
+      await register({
         name: name.trim(),
         email: email.trim(),
         password,
@@ -55,15 +61,19 @@ function RegisterForm() {
         company: role === "USER" ? company.trim() || "Gurgaon NCR" : undefined,
       });
 
-      if (redirectUrl) {
-        router.push(redirectUrl);
-      } else if (created.role === "PG_OWNER") {
-        router.push("/owner/dashboard");
-      } else {
-        router.push("/pgs");
-      }
+      setVerificationNotice(`We sent a verification link to ${email.trim()}.`);
+      setVerificationSent(true);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Registration failed. Please try again.";
+      if (
+        err instanceof APIError &&
+        err.status === 503 &&
+        err.detail.startsWith("Your account was created,")
+      ) {
+        setVerificationNotice("Your account was created, but we couldn't deliver the email. Try resending below.");
+        setVerificationSent(true);
+        return;
+      }
       setErrorMsg(msg);
     } finally {
       setIsLoading(false);
@@ -141,7 +151,38 @@ function RegisterForm() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {verificationSent && (
+          <div className="rounded-2xl border border-secondary/20 bg-secondary-fixed p-4 text-center">
+            <p className="font-bold text-on-secondary-fixed">Verify your email to finish signing up.</p>
+            <p className="mt-1 text-xs text-on-surface-variant">
+              {verificationNotice}
+            </p>
+            <button
+              type="button"
+              disabled={resending}
+              onClick={async () => {
+                setResending(true);
+                setErrorMsg("");
+                try {
+                  const result = await api.auth.resendVerification(email.trim());
+                  setResendMessage(result.message);
+                } catch (error) {
+                  setErrorMsg(error instanceof Error ? error.message : "Could not resend the email.");
+                } finally {
+                  setResending(false);
+                }
+              }}
+              className="mt-3 text-xs font-bold text-primary underline disabled:opacity-60"
+            >
+              {resending ? "Sending..." : "Resend verification email"}
+            </button>
+            {resendMessage && (
+              <p className="mt-2 text-xs text-on-surface-variant">{resendMessage}</p>
+            )}
+          </div>
+        )}
+
+        {!verificationSent && <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-on-surface-variant mb-1.5">
@@ -308,7 +349,22 @@ function RegisterForm() {
             <span>{isLoading ? "Creating Account..." : `Register as ${role === "PG_OWNER" ? "PG Owner" : "Seeker"}`}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
-        </form>
+        </form>}
+
+        {!verificationSent && (
+          <>
+            <div className="flex items-center gap-3 text-[10px] font-semibold text-on-surface-variant">
+              <span className="h-px flex-1 bg-border-subtle" />
+              OR
+              <span className="h-px flex-1 bg-border-subtle" />
+            </div>
+            <GoogleSignInButton
+              role={role}
+              redirectUrl={redirectUrl}
+              onError={setErrorMsg}
+            />
+          </>
+        )}
 
         <p className="text-center text-xs text-on-surface-variant">
           Already have an account?{" "}

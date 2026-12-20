@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { api, type UserRead, type UserRole, type RegisterRequest } from "./api";
-import { emitRealtimeSync, subscribeRealtime } from "./realtime-store";
+import { subscribeRealtime } from "./realtime-store";
 
 export type { UserRole };
 
@@ -39,7 +39,8 @@ interface AuthContextType {
   isSeeker: boolean;
   isAdmin: boolean;
   login: (email: string, password: string, preferredRole?: UserRole) => Promise<UserRead>;
-  register: (data: RegisterData) => Promise<UserRead>;
+  loginWithGoogle: (credential: string, preferredRole: UserRole) => Promise<UserRead>;
+  register: (data: RegisterData) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   unreadCount: number;
@@ -59,6 +60,9 @@ const AuthContext = createContext<AuthContextType>({
   isSeeker: false,
   isAdmin: false,
   login: async () => {
+    throw new Error("AuthProvider not initialized");
+  },
+  loginWithGoogle: async () => {
     throw new Error("AuthProvider not initialized");
   },
   register: async () => {
@@ -172,7 +176,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   };
 
-  const register = async (data: RegisterData): Promise<UserRead> => {
+  const loginWithGoogle = async (credential: string, preferredRole: UserRole): Promise<UserRead> => {
+    const res = await api.auth.google(credential, preferredRole);
+    persistSession(res.access_token, res.user);
+    await refreshUnread();
+    return res.user;
+  };
+
+  const register = async (data: RegisterData): Promise<void> => {
     const payload: RegisterRequest = {
       name: data.name.trim(),
       email: data.email.trim(),
@@ -186,11 +197,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       company: data.company || null,
       property_name: data.propertyName || null,
     };
-    const res = await api.auth.register(payload);
-    persistSession(res.access_token, res.user);
-    emitRealtimeSync("roommates_updated");
-    await refreshUnread();
-    return res.user;
+    await api.auth.register(payload);
   };
 
   const refreshUser = async () => {
@@ -219,6 +226,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isSeeker: isAuthenticated && role === "USER",
         isAdmin: isAuthenticated && role === "ADMIN",
         login,
+        loginWithGoogle,
         register,
         logout,
         refreshUser,

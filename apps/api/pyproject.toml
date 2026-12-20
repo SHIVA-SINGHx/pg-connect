@@ -19,6 +19,8 @@ dependencies = [
     "python-multipart>=0.0.12",
     "structlog>=24.4.0",
     "python-dotenv>=1.0.1",
+    "aiosmtplib>=3.0.2",
+    "google-auth[requests]>=2.37.0",
 ]
 
 [project.optional-dependencies]
