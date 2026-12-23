@@ -90,7 +90,7 @@ export default function OwnerDashboardPage() {
     try {
       await api.owner.deleteListing(l.id);
       emitRealtimeSync("pgs_updated");
-      showToast(`Deleted "${l.name}" from PostgreSQL.`);
+      showToast(`Deleted "${l.name}".`);
       await loadOwnerData();
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Failed to delete listing.");
@@ -184,7 +184,7 @@ export default function OwnerDashboardPage() {
               PG Owner Studio
             </h1>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-bold">
-              PostgreSQL Live
+              Verified Host
             </span>
           </div>
           <p className="text-sm text-on-surface-variant mt-1">
@@ -209,7 +209,7 @@ export default function OwnerDashboardPage() {
             <span className="text-2xl font-black text-on-surface">{listings.length}</span>
             <Building2 className="w-5 h-5 text-primary" />
           </div>
-          <span className="text-[11px] text-secondary font-semibold">Saved in Supabase</span>
+          <span className="text-[11px] text-secondary font-semibold">Active listings</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-pure-white border border-border-subtle shadow-xs card-shine flex flex-col gap-1">

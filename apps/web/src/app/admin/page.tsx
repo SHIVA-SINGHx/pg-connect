@@ -61,7 +61,7 @@ export default function AdminModerationPage() {
     try {
       await api.admin.approveListing(id);
       setPendingListings((prev) => prev.filter((l) => l.id !== id));
-      setActionMessage(`Approved "${name}" in PostgreSQL.`);
+      setActionMessage(`Approved "${name}".`);
     } catch {
       // ignore
     }
@@ -95,7 +95,7 @@ export default function AdminModerationPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-on-surface">Admin Moderation Center</h1>
           <p className="text-sm text-on-surface-variant mt-1">
-            Live moderation queue backed by Supabase PostgreSQL.
+            Review pending listings and community reports.
           </p>
         </div>
       </div>

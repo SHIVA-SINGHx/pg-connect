@@ -11,8 +11,12 @@ export function Footer() {
           {/* Brand info */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-white font-black text-lg">
-                P
+              <div className="w-8 h-8 rounded-lg bg-white border border-border-subtle flex items-center justify-center overflow-hidden">
+                <img
+                  src="/pgconnect-icon.svg"
+                  alt="PGConnect"
+                  className="w-6 h-6 object-contain"
+                />
               </div>
               <span className="font-extrabold text-lg text-on-surface tracking-tight">
                 PGConnect

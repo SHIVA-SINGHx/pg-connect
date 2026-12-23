@@ -80,7 +80,7 @@ function MessagesContent() {
     const interval = setInterval(() => {
       loadMessages(activeConvId);
       loadConversations();
-    }, 3000);
+    }, 5000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeConvId, isAuthenticated]);
@@ -140,8 +140,8 @@ function MessagesContent() {
             <MessageSquare className="w-5 h-5 text-primary" />
             <span>Live Messages</span>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-[11px] font-bold">
-              <Circle className="w-2 h-2 fill-secondary text-secondary animate-pulse" />
-              PostgreSQL Sync
+              <Circle className="w-2 h-2 fill-secondary text-secondary" />
+              Online
             </span>
           </h1>
           <p className="text-xs text-on-surface-variant mt-0.5">
@@ -284,7 +284,7 @@ function MessagesContent() {
                       <p className="text-sm font-bold text-on-surface">
                         Say hello to {activeConv.other_participant?.name || "your match"}!
                       </p>
-                      <p className="text-xs mt-1">All messages are stored persistently in PostgreSQL.</p>
+                      <p className="text-xs mt-1">Send a message to start the conversation.</p>
                     </div>
                   ) : (
                     messages.map((msg) => {

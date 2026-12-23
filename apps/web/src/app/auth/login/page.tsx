@@ -51,8 +51,12 @@ function LoginForm() {
       <div className="w-full max-w-md bg-pure-white rounded-3xl border border-border-subtle shadow-xl p-6 sm:p-8 flex flex-col gap-6 animate-fade-in">
         <div className="text-center">
           <Link href="/" className="inline-flex items-center gap-2 group mb-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-white font-black text-xl shadow-xs">
-              P
+            <div className="w-10 h-10 rounded-2xl bg-white border border-border-subtle flex items-center justify-center shadow-xs overflow-hidden">
+              <img
+                src="/pgconnect-icon.svg"
+                alt="PGConnect"
+                className="w-8 h-8 object-contain"
+              />
             </div>
             <span className="font-extrabold text-2xl text-on-surface tracking-tight">PGConnect</span>
           </Link>

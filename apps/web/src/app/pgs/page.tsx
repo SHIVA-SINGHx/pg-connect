@@ -234,7 +234,7 @@ export default function PGsPage() {
       ) : isOwner ? (
         <div className="mb-6 p-4 rounded-2xl glass-panel border border-primary/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-xs sm:text-sm font-semibold text-on-surface">
-            Viewing live PostgreSQL marketplace as <strong className="text-primary">PG Owner</strong>. Upload PGs or manage inquiries in Owner Studio.
+            Viewing the marketplace as <strong className="text-primary">PG Owner</strong>. Manage your properties and tenant inquiries in your Owner Dashboard.
           </div>
           <Link
             href="/owner/dashboard"
@@ -257,7 +257,7 @@ export default function PGsPage() {
             Explore Verified PGs in Gurgaon
           </h1>
           <p className="text-xs text-on-surface-variant mt-1">
-            Showing {filteredPGs.length} real owner-uploaded properties from PostgreSQL
+            Showing {filteredPGs.length} verified zero-brokerage properties
           </p>
         </div>
 
@@ -344,7 +344,7 @@ export default function PGsPage() {
       {loading ? (
         <div className="py-20 text-center">
           <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs text-on-surface-variant">Loading live PGs from Supabase PostgreSQL...</p>
+          <p className="text-xs text-on-surface-variant">Loading stays...</p>
         </div>
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -479,7 +479,7 @@ export default function PGsPage() {
           {filteredPGs.length === 0 && (
             <div className="col-span-full py-16 text-center bg-pure-white rounded-3xl border border-border-subtle p-6">
               <Building2 className="w-12 h-12 text-outline mx-auto mb-3" />
-              <h3 className="text-base font-bold text-on-surface">No PGs Found in Database</h3>
+              <h3 className="text-base font-bold text-on-surface">No PGs Found</h3>
               <p className="text-xs text-on-surface-variant mt-1 max-w-md mx-auto">
                 No PG listings match right now. PG Owners can register and upload a property to appear here instantly!
               </p>
@@ -511,13 +511,13 @@ export default function PGsPage() {
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed text-[11px] font-bold mb-2">
                 <Users className="w-3.5 h-3.5" />
-                Live Database · Interested Seekers
+                Interested Seekers
               </div>
               <h2 className="text-2xl sm:text-3xl font-black text-on-surface">
                 Who&apos;s Interested in Gurgaon PGs?
               </h2>
               <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
-                Real registered Seekers eyeing these PGs. Send a connection request and start a conversation!
+                Connect with other seekers eyeing these PGs and start a conversation!
               </p>
             </div>
 

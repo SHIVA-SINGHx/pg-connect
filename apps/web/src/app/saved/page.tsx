@@ -74,7 +74,7 @@ export default function SavedPage() {
           </div>
           <h2 className="text-2xl font-black text-on-surface mb-2">Your Saved Shortlist</h2>
           <p className="text-xs text-on-surface-variant mb-6">
-            Sign in as a Seeker to view your saved PGs from PostgreSQL.
+            Sign in as a Seeker to view your saved PGs.
           </p>
           <Link
             href="/auth/login?role=seeker&redirect=/saved"
@@ -118,7 +118,7 @@ export default function SavedPage() {
           <div>
             <h1 className="text-2xl md:text-3xl font-black text-on-surface">Saved PGs</h1>
             <p className="text-xs text-on-surface-variant">
-              Bookmarked properties saved in your PostgreSQL account ({savedPGs.length})
+              Your shortlisted properties ({savedPGs.length})
             </p>
           </div>
         </div>

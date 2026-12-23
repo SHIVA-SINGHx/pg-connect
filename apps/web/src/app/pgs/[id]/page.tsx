@@ -338,7 +338,7 @@ function PGDetailContent() {
                 <div className="mb-4">
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-primary uppercase tracking-wider mb-1">
                     <Sparkles className="w-3.5 h-3.5" />
-                    Real Registered Seekers
+                    Interested Seekers
                   </div>
                   <h2 className="text-xl font-black text-on-surface">
                     Who&apos;s Interested in This PG ({interestedSeekers.length})
@@ -592,7 +592,7 @@ function PGDetailContent() {
             {inquirySent ? (
               <div className="py-8 text-center">
                 <CheckCircle2 className="w-12 h-12 text-secondary mx-auto mb-3" />
-                <h3 className="text-lg font-black text-on-surface">Inquiry Saved in Database!</h3>
+                <h3 className="text-lg font-black text-on-surface">Inquiry Sent!</h3>
                 <p className="text-xs text-on-surface-variant mt-1">
                   {pg.owner_name || "The PG owner"} can now see and manage your inquiry in their Owner Dashboard.
                 </p>

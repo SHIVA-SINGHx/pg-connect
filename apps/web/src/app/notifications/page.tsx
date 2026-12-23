@@ -134,7 +134,7 @@ export default function NotificationsPage() {
             Notifications Feed
           </h1>
           <p className="text-sm text-on-surface-variant mt-1">
-            Real PostgreSQL alerts for connections, inquiries, and messages.
+            Alerts for roommate requests, inquiries, and messages.
           </p>
         </div>
         <button

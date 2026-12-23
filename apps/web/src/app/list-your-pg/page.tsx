@@ -69,7 +69,7 @@ export default function ListYourPGPage() {
           PG Owner Portal Access Only
         </h1>
         <p className="text-sm text-on-surface-variant max-w-lg mx-auto leading-relaxed mb-6">
-          To publish a PG property into PostgreSQL and receive real tenant inquiries, sign in or register with a <strong>PG Owner</strong> account.
+          To list your PG property and receive tenant inquiries, sign in or register with a <strong>PG Owner</strong> account.
           {user && (
             <span className="block mt-2 text-xs font-semibold text-secondary">
               Currently signed in as: <strong>{user.name}</strong> ({role === "USER" ? "Seeker" : role})
@@ -195,9 +195,9 @@ export default function ListYourPGPage() {
         <div className="w-16 h-16 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center mx-auto mb-4 shadow-sm">
           <CheckCircle className="w-8 h-8" />
         </div>
-        <h1 className="text-2xl font-black text-on-surface mb-2">Your PG is Live in Supabase DB!</h1>
+        <h1 className="text-2xl font-bold text-on-surface mb-2">Your PG is Now Live!</h1>
         <p className="text-sm text-on-surface-variant leading-relaxed mb-6">
-          <strong>{formData.name}</strong> in {formData.area} has been saved to PostgreSQL and is now visible to all Seekers on Explore PGs and Homepage.
+          <strong>{formData.name}</strong> in {formData.area} has been published and is now visible to seekers across PGConnect.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           {createdId && (
@@ -225,13 +225,13 @@ export default function ListYourPGPage() {
       <div className="mb-8 text-center sm:text-left">
         <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary uppercase tracking-wider mb-1">
           <Sparkles className="w-4 h-4" />
-          PG Owner Studio · Real Database Publish
+          PG Owner Portal
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-on-surface">
           List Your PG Property in Gurgaon
         </h1>
         <p className="text-xs text-on-surface-variant mt-1">
-          Saved directly to PostgreSQL — instantly visible to Seekers with direct inquiry notifications.
+          Publish your property directly to verified seekers in Gurgaon with zero brokerage.
         </p>
       </div>
 
@@ -533,7 +533,7 @@ export default function ListYourPGPage() {
                 className="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <ShieldCheck className="w-4 h-4" />
-                <span>{submitting ? "Publishing to Database..." : "Publish PG Live"}</span>
+                <span>{submitting ? "Publishing..." : "Publish PG"}</span>
               </button>
             </div>
           </div>

@@ -99,7 +99,7 @@ export default function RoommatesPage() {
           </div>
           <h1 className="text-xl font-black text-on-surface mb-2">Sign In to View Roommates</h1>
           <p className="text-xs text-on-surface-variant mb-6">
-            Only real registered Seekers appear here. Sign in or register to match &amp; chat!
+            Sign in or create a free account to discover verified roommates and start chatting.
           </p>
           <Link
             href="/auth/login?role=seeker&redirect=/roommates"
@@ -185,7 +185,7 @@ export default function RoommatesPage() {
         </div>
         <div className="inline-flex items-center gap-2 text-xs font-bold text-secondary uppercase tracking-wider mb-1">
           <Sparkles className="w-3.5 h-3.5" />
-          Real Registered Seekers from PostgreSQL
+          Verified Gurgaon Seekers
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-on-surface">
           Find Compatible Roommates in Gurgaon
@@ -267,14 +267,14 @@ export default function RoommatesPage() {
       {loading ? (
         <div className="py-16 text-center">
           <div className="w-10 h-10 border-4 border-secondary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs text-on-surface-variant">Loading registered Seekers from database...</p>
+          <p className="text-xs text-on-surface-variant">Loading roommates...</p>
         </div>
       ) : filteredMatches.length === 0 ? (
         <div className="py-16 text-center bg-pure-white rounded-3xl border border-border-subtle p-6">
           <Users className="w-12 h-12 text-outline mx-auto mb-3" />
-          <h3 className="text-base font-bold text-on-surface">No Other Registered Seekers Yet</h3>
+          <h3 className="text-base font-bold text-on-surface">No Roommates Found Yet</h3>
           <p className="text-xs text-on-surface-variant mt-1 max-w-md mx-auto">
-            Only real registered Seeker accounts appear here. Register another Seeker account (e.g. in an incognito window) to test matching and live chat!
+            New members will show up here as soon as they join. Check back shortly or update your preferences in your profile.
           </p>
         </div>
       ) : (

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import {
@@ -15,7 +16,6 @@ import {
   LayoutDashboard,
   ShieldCheck,
   User,
-  Sparkles,
   Home,
   Sun,
   Moon,
@@ -25,7 +25,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/lib/theme-context";
 import { AuthModal } from "@/components/auth/AuthModal";
-import Image from "next/image";
+import { Button } from "@/components/ui/button";
 
 export function Navbar() {
   const [mounted, setMounted] = useState(false);
@@ -40,62 +40,48 @@ export function Navbar() {
   }, []);
 
   const seekerLinks = [
-    { href: "/pgs", label: "Explore PGs", icon: Building2 },
+    { href: "/pgs", label: "Stays & PGs", icon: Building2 },
     { href: "/roommates", label: "Roommates", icon: Users },
     { href: "/messages", label: "Messages", icon: MessageSquare },
     { href: "/saved", label: "Saved", icon: Bookmark },
   ];
 
   const ownerLinks = [
-    { href: "/owner/dashboard", label: "Dashboard & Inquiries", icon: LayoutDashboard },
+    { href: "/owner/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/list-your-pg", label: "List PG", icon: PlusCircle },
-    { href: "/messages", label: "Tenant Chat", icon: MessageSquare },
+    { href: "/messages", label: "Messages", icon: MessageSquare },
   ];
 
   const guestLinks = [
-    { href: "/pgs", label: "Explore PGs", icon: Building2 },
-    { href: "/auth/login", label: "Sign In", icon: LogIn },
+    { href: "/pgs", label: "Stays & PGs", icon: Building2 },
   ];
 
   const navLinks = !mounted ? guestLinks : isOwner ? ownerLinks : isSeeker ? seekerLinks : guestLinks;
 
   return (
     <>
+      <header className="sticky top-0 z-40 bg-pure-white border-b border-border-subtle">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 gap-4">
+            {/* Brand Logo */}
+            <Link href="/" className="flex items-center gap-2.5 shrink-0">
+              <div className="relative w-9 h-9 rounded-xl overflow-hidden bg-white border border-border-subtle shrink-0">
+                <Image
+                  src="/pgconnect-icon.svg"
+                  alt="PGConnect"
+                  fill
+                  sizes="36px"
+                  className="object-contain p-0.5"
+                  priority
+                />
+              </div>
+              <span className="font-extrabold text-lg text-on-surface tracking-tight">
+                PGConnect
+              </span>
+            </Link>
 
-<header className="sticky top-0 z-50 glass-nav transition-all duration-300">
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div className="flex items-center justify-between h-16 gap-3">
-      
-      {/* Brand Logo */}
-      <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-        <div className="relative w-9 h-9 rounded-xl overflow-hidden shadow-sm group-hover:scale-105 group-hover:rotate-3 transition-all duration-300">
-          <Image
-            src="/pgconnect_logo.png"
-            alt="PGConnect Logo"
-            fill
-            sizes="36px"
-            className="object-cover"
-            priority
-          />
-        </div>
-        <div className="flex flex-col">
-          <div className="flex items-center gap-1.5">
-            <span className="font-extrabold text-lg sm:text-xl text-on-surface tracking-tight">
-              PGConnect
-            </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary-fixed text-primary tracking-wide">
-              NCR
-            </span>
-          </div>
-          <span className="text-[10px] text-on-surface-variant hidden sm:block font-medium">
-            {mounted && isOwner ? "PG Owner Studio" : "Verified Spaces & Roommates"}
-          </span>
-        </div>
-      </Link>
-
-
-            {/* Desktop Pill Navigation */}
-            <nav className="hidden lg:flex items-center gap-1 bg-surface-subtle/90 p-1 rounded-full border border-border-subtle">
+            {/* Desktop Navigation (Airbnb style clean links) */}
+            <nav className="hidden lg:flex items-center gap-1">
               {navLinks.map((link) => {
                 const Icon = link.icon;
                 const isActive =
@@ -104,13 +90,13 @@ export function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-colors ${
                       isActive
-                        ? "bg-pure-white text-primary shadow-xs"
-                        : "text-on-surface-variant hover:text-on-surface hover:bg-pure-white/60"
+                        ? "bg-surface-subtle text-on-surface font-semibold"
+                        : "text-on-surface-variant hover:text-on-surface hover:bg-surface-subtle/60"
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon className="w-4 h-4" />
                     <span>{link.label}</span>
                   </Link>
                 );
@@ -119,116 +105,104 @@ export function Navbar() {
               {mounted && isAdmin && (
                 <Link
                   href="/admin"
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-colors ${
                     pathname.startsWith("/admin")
-                      ? "bg-pure-white text-primary shadow-xs"
-                      : "text-on-surface-variant hover:text-on-surface hover:bg-pure-white/60"
+                      ? "bg-surface-subtle text-on-surface font-semibold"
+                      : "text-on-surface-variant hover:text-on-surface hover:bg-surface-subtle/60"
                   }`}
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <ShieldCheck className="w-4 h-4" />
                   <span>Admin</span>
                 </Link>
               )}
             </nav>
 
             {/* Right Actions */}
-            <div className="flex items-center gap-2 sm:gap-2.5">
-              {/* Role Badge Pill */}
+            <div className="flex items-center gap-2">
               {mounted && isAuthenticated && (
-                <button
-                  type="button"
-                  onClick={() => setAuthModalOpen(true)}
-                  className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
-                    isOwner
-                      ? "bg-primary-fixed text-primary border-primary/30"
-                      : "bg-secondary-fixed text-on-secondary-fixed border-secondary/30"
+                <Link
+                  href="/profile"
+                  className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                    pathname.startsWith("/profile")
+                      ? "bg-primary-fixed text-primary"
+                      : "text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface"
                   }`}
-                  title="Account & Sign Out"
                 >
-                  <Sparkles className="w-3 h-3" />
-                  <span>{isOwner ? "PG Owner" : isAdmin ? "Admin" : "Seeker"}</span>
-                </button>
+                  <User className="w-3.5 h-3.5" />
+                  <span>Profile</span>
+                </Link>
               )}
 
-              {/* Dark / Light Mode Toggle */}
+              {/* Theme Toggle */}
               <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label="Toggle dark/light mode"
-                className="p-2 rounded-full bg-surface-subtle hover:bg-surface-muted border border-border-subtle text-on-surface-variant hover:text-on-surface transition-all active:scale-90 cursor-pointer"
+                aria-label="Toggle theme"
+                className="p-2 rounded-full hover:bg-surface-subtle text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
               >
                 {mounted && isDark ? (
                   <Sun className="w-4 h-4 text-amber-400" />
                 ) : (
-                  <Moon className="w-4 h-4 text-primary" />
+                  <Moon className="w-4 h-4" />
                 )}
               </button>
 
-              {/* Notifications */}
               {mounted && isAuthenticated && (
                 <Link
                   href="/notifications"
                   className="relative p-2 rounded-full hover:bg-surface-subtle text-on-surface-variant hover:text-on-surface transition-colors"
                   title="Notifications"
                 >
-                  <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-accent-rose text-[10px] font-bold text-white flex items-center justify-center shadow-xs">
+                    <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-accent-rose text-[10px] font-bold text-white flex items-center justify-center">
                       {unreadCount}
                     </span>
                   )}
                 </Link>
               )}
 
-              {/* Primary CTA */}
-              {mounted && isOwner ? (
-                <Link
-                  href="/list-your-pg"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-xs hover:shadow-md active:scale-95 transition-all duration-200"
-                >
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  <span>List PG</span>
+              {mounted && isOwner && (
+                <Link href="/list-your-pg" className="hidden sm:inline-flex">
+                  <Button size="sm" className="rounded-full">
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    <span>List PG</span>
+                  </Button>
                 </Link>
-              ) : mounted && !isAuthenticated ? (
-                <Link
-                  href="/auth/register"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-xs hover:shadow-md active:scale-95 transition-all duration-200"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Get Started</span>
-                </Link>
-              ) : null}
+              )}
 
-              {/* User Avatar / Sign In */}
+              {/* Airbnb-style Account Pill / Sign In */}
               {mounted && user ? (
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
-                  className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-surface-subtle hover:bg-primary-fixed/40 border border-border-subtle transition-all cursor-pointer"
-                  title={`${user.name} (${user.role})`}
+                  className="flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-full border border-border-subtle hover:shadow-sm bg-pure-white transition-all cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-primary-container flex items-center justify-center font-bold text-xs text-white">
+                  <Menu className="w-3.5 h-3.5 text-on-surface-variant" />
+                  <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
-                  <span className="text-xs font-semibold text-on-surface hidden sm:inline max-w-[85px] truncate">
-                    {user.name.split(" ")[0]}
-                  </span>
                 </button>
               ) : (
-                <Link
-                  href="/auth/login"
-                  className="px-3.5 py-1.5 rounded-full bg-surface-subtle hover:bg-surface-muted text-on-surface text-xs font-bold border border-border-subtle transition-all"
-                >
-                  Sign In
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link href="/auth/login">
+                    <Button variant="ghost" size="sm" className="rounded-full">
+                      Sign In
+                    </Button>
+                  </Link>
+                  <Link href="/auth/register" className="hidden sm:inline-flex">
+                    <Button size="sm" className="rounded-full">
+                      Sign Up
+                    </Button>
+                  </Link>
+                </div>
               )}
 
-              {/* Mobile Hamburger */}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden p-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-subtle transition-colors"
-                aria-label="Toggle navigation menu"
+                className="lg:hidden p-2 rounded-lg text-on-surface-variant hover:bg-surface-subtle cursor-pointer"
+                aria-label="Toggle menu"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
@@ -238,31 +212,8 @@ export function Navbar() {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 top-16 z-40 bg-inverse-surface/40 backdrop-blur-xs flex flex-col animate-fade-in">
-            <div className="bg-pure-white p-4 border-b border-border-subtle shadow-2xl flex flex-col gap-2 max-h-[80vh] overflow-y-auto">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-surface-subtle border border-border-subtle mb-1">
-                <div className="flex items-center gap-2 text-xs font-bold text-on-surface">
-                  <Sparkles className="w-3.5 h-3.5 text-primary" />
-                  <span>
-                    {mounted && isAuthenticated
-                      ? isOwner
-                        ? "PG Owner"
-                        : isAdmin
-                        ? "Admin"
-                        : "Seeker"
-                      : "Guest"}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pure-white border border-border-subtle text-xs font-bold text-on-surface"
-                >
-                  {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-primary" />}
-                  <span>{isDark ? "Light" : "Dark"}</span>
-                </button>
-              </div>
-
+          <div className="lg:hidden fixed inset-0 top-16 z-40 bg-black/40 flex flex-col animate-fade-in">
+            <div className="bg-pure-white p-4 border-b border-border-subtle shadow-lg flex flex-col gap-1">
               {navLinks.map((link) => {
                 const Icon = link.icon;
                 const isActive = pathname === link.href;
@@ -271,46 +222,42 @@ export function Navbar() {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm transition-colors ${
-                      isActive ? "bg-primary-fixed/40 text-primary" : "hover:bg-surface-subtle text-on-surface"
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm ${
+                      isActive ? "bg-primary-fixed text-primary font-semibold" : "hover:bg-surface-subtle text-on-surface"
                     }`}
                   >
-                    <Icon className="w-4 h-4 text-primary" />
+                    <Icon className="w-4 h-4" />
                     <span>{link.label}</span>
                   </Link>
                 );
               })}
 
-              {mounted && isSeeker && (
+              {mounted && isAuthenticated && (
                 <Link
                   href="/profile"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-surface-subtle text-on-surface font-semibold text-sm transition-colors"
+                  className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-surface-subtle text-on-surface font-medium text-sm"
                 >
-                  <User className="w-4 h-4 text-primary" />
+                  <User className="w-4 h-4" />
                   <span>My Profile</span>
                 </Link>
               )}
 
-              <div className="pt-3 border-t border-border-subtle flex flex-col gap-2">
+              <div className="pt-2 mt-2 border-t border-border-subtle">
                 {mounted && isAuthenticated ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    className="w-full"
                     onClick={() => {
                       setMobileMenuOpen(false);
                       setAuthModalOpen(true);
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl border border-border-subtle text-on-surface font-semibold text-xs text-center hover:bg-surface-subtle"
                   >
-                    Manage Account / Sign Out
-                  </button>
+                    Account Settings
+                  </Button>
                 ) : (
-                  <Link
-                    href="/auth/register"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full py-3 px-4 rounded-xl bg-primary text-white text-sm font-bold text-center"
-                  >
-                    Create Account
+                  <Link href="/auth/register" onClick={() => setMobileMenuOpen(false)}>
+                    <Button className="w-full">Create Account</Button>
                   </Link>
                 )}
               </div>
@@ -320,11 +267,11 @@ export function Navbar() {
         )}
       </header>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-nav border-t border-border-subtle px-2 py-1.5 flex items-center justify-around">
+      {/* Mobile Bottom Nav */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-pure-white border-t border-border-subtle px-2 py-1.5 flex items-center justify-around">
         <Link
           href="/"
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
             pathname === "/" ? "text-primary" : "text-on-surface-variant"
           }`}
         >
@@ -336,7 +283,7 @@ export function Navbar() {
           <>
             <Link
               href="/owner/dashboard"
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
                 pathname.startsWith("/owner") ? "text-primary" : "text-on-surface-variant"
               }`}
             >
@@ -345,7 +292,7 @@ export function Navbar() {
             </Link>
             <Link
               href="/list-your-pg"
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
                 pathname.startsWith("/list-your-pg") ? "text-primary" : "text-on-surface-variant"
               }`}
             >
@@ -354,37 +301,7 @@ export function Navbar() {
             </Link>
             <Link
               href="/messages"
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
-                pathname.startsWith("/messages") ? "text-primary" : "text-on-surface-variant"
-              }`}
-            >
-              <MessageSquare className="w-5 h-5" />
-              <span>Chat</span>
-            </Link>
-          </>
-        ) : mounted && isSeeker ? (
-          <>
-            <Link
-              href="/pgs"
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
-                pathname.startsWith("/pgs") ? "text-primary" : "text-on-surface-variant"
-              }`}
-            >
-              <Building2 className="w-5 h-5" />
-              <span>PGs</span>
-            </Link>
-            <Link
-              href="/roommates"
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
-                pathname.startsWith("/roommates") ? "text-primary" : "text-on-surface-variant"
-              }`}
-            >
-              <Users className="w-5 h-5" />
-              <span>Roomies</span>
-            </Link>
-            <Link
-              href="/messages"
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
                 pathname.startsWith("/messages") ? "text-primary" : "text-on-surface-variant"
               }`}
             >
@@ -393,7 +310,46 @@ export function Navbar() {
             </Link>
             <Link
               href="/profile"
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
+                pathname.startsWith("/profile") ? "text-primary" : "text-on-surface-variant"
+              }`}
+            >
+              <User className="w-5 h-5" />
+              <span>Profile</span>
+            </Link>
+          </>
+        ) : mounted && isSeeker ? (
+          <>
+            <Link
+              href="/pgs"
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
+                pathname.startsWith("/pgs") ? "text-primary" : "text-on-surface-variant"
+              }`}
+            >
+              <Building2 className="w-5 h-5" />
+              <span>PGs</span>
+            </Link>
+            <Link
+              href="/roommates"
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
+                pathname.startsWith("/roommates") ? "text-primary" : "text-on-surface-variant"
+              }`}
+            >
+              <Users className="w-5 h-5" />
+              <span>Roomies</span>
+            </Link>
+            <Link
+              href="/messages"
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
+                pathname.startsWith("/messages") ? "text-primary" : "text-on-surface-variant"
+              }`}
+            >
+              <MessageSquare className="w-5 h-5" />
+              <span>Chat</span>
+            </Link>
+            <Link
+              href="/profile"
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
                 pathname.startsWith("/profile") ? "text-primary" : "text-on-surface-variant"
               }`}
             >
@@ -405,7 +361,7 @@ export function Navbar() {
           <>
             <Link
               href="/pgs"
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
                 pathname.startsWith("/pgs") ? "text-primary" : "text-on-surface-variant"
               }`}
             >
@@ -414,21 +370,12 @@ export function Navbar() {
             </Link>
             <Link
               href="/auth/login"
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold ${
                 pathname.startsWith("/auth/login") ? "text-primary" : "text-on-surface-variant"
               }`}
             >
               <LogIn className="w-5 h-5" />
               <span>Sign In</span>
-            </Link>
-            <Link
-              href="/auth/register"
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
-                pathname.startsWith("/auth/register") ? "text-primary" : "text-on-surface-variant"
-              }`}
-            >
-              <Sparkles className="w-5 h-5" />
-              <span>Join</span>
             </Link>
           </>
         )}

@@ -153,7 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user) return;
     refreshUnread();
-    const interval = setInterval(refreshUnread, 8000);
+    const interval = setInterval(refreshUnread, 30000);
     const unsub = subscribeRealtime((type) => {
       if (type === "notifications_updated" || type === "inquiries_updated" || type === "messages_updated") {
         refreshUnread();
