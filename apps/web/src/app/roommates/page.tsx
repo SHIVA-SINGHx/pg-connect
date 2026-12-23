@@ -33,31 +33,63 @@ export default function RoommatesPage() {
     setTimeout(() => setToastMsg(null), 3000);
   };
 
-  const loadMatches = async () => {
+  const cacheKey = user?.id ? `pgc_roommates_cache_${user.id}` : null;
+
+  const loadMatches = async (silent = false) => {
     if (!isAuthenticated || isOwner) {
       setLoading(false);
       return;
+    }
+    // Instant stale-while-revalidate hydrate from sessionStorage
+    if (!silent && cacheKey && typeof window !== "undefined") {
+      try {
+        const raw = window.sessionStorage.getItem(cacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { matches: MatchResult[]; connections: ConnectionRead[] };
+          if (Array.isArray(parsed.matches)) {
+            setMatches(parsed.matches);
+            setConnections(parsed.connections || []);
+            setLoading(false);
+          }
+        }
+      } catch {
+        // Ignore corrupt cache
+      }
     }
     try {
       const [mRes, cRes] = await Promise.all([
         api.roommates.getMatches({ limit: 50, min_score: 0 }),
         api.roommates.listConnections().catch(() => []),
       ]);
-      setMatches(mRes.items || []);
-      setConnections(cRes || []);
+      const nextMatches = mRes.items || [];
+      const nextConns = cRes || [];
+      setMatches(nextMatches);
+      setConnections(nextConns);
+      if (cacheKey && typeof window !== "undefined") {
+        try {
+          window.sessionStorage.setItem(
+            cacheKey,
+            JSON.stringify({ matches: nextMatches, connections: nextConns, ts: Date.now() })
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
     } catch {
-      setMatches([]);
+      if (!silent) {
+        setMatches((prev) => prev);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadMatches();
-    const unsub = subscribeRealtime(() => loadMatches());
+    loadMatches(false);
+    const unsub = subscribeRealtime(() => loadMatches(true));
     return unsub;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, isOwner]);
+  }, [isAuthenticated, isOwner, user?.id]);
 
   const handleConnect = async (targetUserId: string, targetName: string) => {
     try {

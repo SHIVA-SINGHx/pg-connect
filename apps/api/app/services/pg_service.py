@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status
 
+from app.core.cache import cache_delete, cache_invalidate
 from app.models.listing import (
     Amenity,
     AvailabilityStatus,
@@ -141,6 +142,7 @@ class PGService:
             self.db.add(PGListingAmenity(listing_id=listing.id, amenity_id=amenity_id))
 
         await self.db.commit()
+        await cache_invalidate("pg:search:*")
         return await self.get_by_id_serialized(listing.id)
 
     async def get_by_id(self, listing_id: uuid.UUID) -> PGListing:
@@ -220,6 +222,8 @@ class PGService:
             setattr(listing, key, value)
 
         await self.db.commit()
+        await cache_delete(f"pg:detail:{listing.id}")
+        await cache_invalidate("pg:search:*")
         return await self.get_by_id_serialized(listing.id)
 
     async def delete_listing(self, listing_id: uuid.UUID, owner: User) -> None:
@@ -228,6 +232,8 @@ class PGService:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to delete listing")
         await self.db.delete(listing)
         await self.db.commit()
+        await cache_delete(f"pg:detail:{listing_id}", f"pg:interests:{listing_id}", "pg:interests:all")
+        await cache_invalidate("pg:search:*")
 
     async def save_pg(self, user: User, listing_id: uuid.UUID) -> bool:
         stmt = select(SavedPG).where(SavedPG.user_id == user.id, SavedPG.listing_id == listing_id)
@@ -279,6 +285,8 @@ class PGService:
             existing.is_public_seeker = is_public_seeker
             await self.db.commit()
             await self.db.refresh(existing)
+            await cache_delete(f"pg:detail:{listing_id}", f"pg:interests:{listing_id}", "pg:interests:all")
+            await cache_invalidate("pg:search:*")
             return existing
 
         interest = Interest(
@@ -293,6 +301,8 @@ class PGService:
         self.db.add(interest)
         await self.db.commit()
         await self.db.refresh(interest)
+        await cache_delete(f"pg:detail:{listing_id}", f"pg:interests:{listing_id}", "pg:interests:all")
+        await cache_invalidate("pg:search:*")
 
         notif_service = NotificationService(self.db)
         await notif_service.create_notification(
@@ -312,6 +322,8 @@ class PGService:
             return False
         await self.db.delete(existing)
         await self.db.commit()
+        await cache_delete(f"pg:detail:{listing_id}", f"pg:interests:{listing_id}", "pg:interests:all")
+        await cache_invalidate("pg:search:*")
         return True
 
     async def get_public_interests(self, listing_id: uuid.UUID | None = None) -> list[PublicPGInterestRead]:

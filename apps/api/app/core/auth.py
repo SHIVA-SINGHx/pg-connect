@@ -81,11 +81,19 @@ def create_email_verification_token(user: User) -> str:
 
 
 class AuthUserPayload:
-    def __init__(self, auth_user_id: str, email: str, name: str = "User", role: UserRole = UserRole.USER):
+    def __init__(
+        self,
+        auth_user_id: str,
+        email: str,
+        name: str = "User",
+        role: UserRole = UserRole.USER,
+        user_id: str | None = None,
+    ):
         self.auth_user_id = auth_user_id
         self.email = email
         self.name = name
         self.role = role
+        self.user_id = user_id or auth_user_id
 
 
 async def get_token_payload(
@@ -121,6 +129,7 @@ async def get_token_payload(
                 email=str(payload.get("email") or ""),
                 name=str(payload.get("name") or "User"),
                 role=role,
+                user_id=str(payload["sub"]),
             )
     except jwt.PyJWTError:
         pass

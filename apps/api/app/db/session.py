@@ -1,6 +1,6 @@
 """
 PGConnect API — Database session factory.
-Uses SQLAlchemy 2.x async engine with asyncpg driver.
+Uses SQLAlchemy 2.x async engine with asyncpg driver tuned for low latency.
 """
 
 import asyncio
@@ -21,9 +21,17 @@ def _make_engine():
     return create_async_engine(
         settings.database_url,
         echo=False,
-        pool_pre_ping=True,
+        # Avoid sending SELECT 1 on every checkout over remote Supabase latency.
+        # Recycle connections periodically instead.
+        pool_pre_ping=False,
+        pool_recycle=300,
         pool_size=10,
         max_overflow=20,
+        pool_timeout=15,
+        connect_args={
+            "command_timeout": 15,
+            "statement_cache_size": 100,
+        },
     )
 
 

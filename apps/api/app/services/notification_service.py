@@ -7,6 +7,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 import structlog
 
+from app.core.cache import cache_delete
 from app.core.config import get_settings
 from app.models.interactions import (
     DeliveryChannel,
@@ -61,6 +62,7 @@ class NotificationService:
 
         await self.db.commit()
         await self.db.refresh(notif)
+        await cache_delete(f"notif:unread:{user_id}")
         logger.info("notification_created", user_id=str(user_id), notif_id=str(notif.id), type=type.value)
         return notif
 
@@ -88,6 +90,7 @@ class NotificationService:
         )
         await self.db.execute(stmt)
         await self.db.commit()
+        await cache_delete(f"notif:unread:{user_id}")
 
     async def mark_single_as_read(self, notification_id: uuid.UUID, user_id: uuid.UUID) -> bool:
         stmt = (
@@ -97,4 +100,5 @@ class NotificationService:
         )
         res = await self.db.execute(stmt)
         await self.db.commit()
+        await cache_delete(f"notif:unread:{user_id}")
         return res.rowcount > 0

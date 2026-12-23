@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import get_current_user
+from app.core.cache import cache_invalidate
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.user import UserRead, UserUpdate
@@ -29,7 +30,10 @@ async def update_my_user(
 ) -> User:
     """Updates the authenticated user's profile info (name, phone, role, avatar)."""
     service = UserService(db)
-    return await service.update_user(current_user, update_data)
+    updated = await service.update_user(current_user, update_data)
+    await cache_invalidate("matches:*")
+    await cache_invalidate("conn:*")
+    return updated
 
 
 @router.post("/sync", response_model=UserRead)

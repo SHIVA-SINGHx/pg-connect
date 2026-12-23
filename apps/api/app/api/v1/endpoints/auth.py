@@ -23,6 +23,7 @@ from app.core.auth import (
     hash_password,
     verify_password,
 )
+from app.core.cache import cache_invalidate
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.roommate import (
@@ -197,6 +198,8 @@ async def register_user(
 
     await db.commit()
     await db.refresh(user)
+    if role == UserRole.USER:
+        await cache_invalidate("matches:*")
 
     await _deliver_verification_email(user)
     return RegisterResponse(
@@ -329,6 +332,7 @@ async def google_auth(
 
     await db.commit()
     await db.refresh(user)
+    await cache_invalidate("matches:*")
     return AuthResponse(access_token=create_access_token(user), user=UserRead.model_validate(user))
 
 

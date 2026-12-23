@@ -7,6 +7,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
+from app.core.cache import cache_delete, cache_invalidate
 from app.models.interactions import Connection, ConnectionStatus, NotificationType
 from app.models.user import User
 from app.schemas.interaction import ConnectionRead
@@ -45,6 +46,7 @@ class ConnectionService:
         self.db.add(connection)
         await self.db.commit()
         await self.db.refresh(connection)
+        await cache_delete(f"conn:user:{sender.id}", f"conn:user:{receiver_id}")
 
         await self.notification_service.create_notification(
             user_id=receiver_id,
@@ -78,6 +80,10 @@ class ConnectionService:
         connection.status = new_status
         await self.db.commit()
         await self.db.refresh(connection)
+        await cache_delete(f"conn:user:{connection.sender_id}", f"conn:user:{connection.receiver_id}")
+        if new_status == ConnectionStatus.BLOCKED:
+            await cache_invalidate(f"matches:user:{connection.sender_id}:*")
+            await cache_invalidate(f"matches:user:{connection.receiver_id}:*")
 
         if new_status == ConnectionStatus.ACCEPTED:
             await self.notification_service.create_notification(
