@@ -52,30 +52,29 @@ On `/pgs` and `/pgs/[id]`:
 
 ```text
 PgConnect/
-├── apps/
-│   ├── web/                  # Next.js 16 (App Router, React 19, Tailwind CSS v4)
-│   │   ├── src/app/          # Pages: /, /auth/*, /pgs, /pgs/[id], /roommates,
-│   │   │                     #        /messages, /saved, /profile, /notifications,
-│   │   │                     #        /owner/dashboard, /list-your-pg, /admin
-│   │   ├── src/components/   # Navbar (role-adaptive + theme toggle), Footer, AuthModal
-│   │   └── src/lib/          # auth-context, theme-context, realtime-store, api, supabase
-│   ├── api/                  # FastAPI (Python 3.11+, SQLAlchemy Async, Alembic, Pydantic)
-│   │   ├── app/api/v1/       # REST endpoints (/pgs, /owner, /matches, /connections, /messages, /notifications, /admin)
-│   │   ├── app/core/         # Auth, JWT/Dev-token verification, ASGI RequestIdMiddleware
-│   │   ├── app/models/       # PostgreSQL SQLAlchemy models
-│   │   └── app/services/     # Business logic & deterministic roommate matcher
-│   └── worker/               # Background async worker (Redis queue & notifications)
+├── web/                      # Next.js 16 (App Router, React 19, Tailwind CSS v4)
+│   ├── src/app/              # Pages: /, /auth/*, /pgs, /pgs/[id], /roommates,
+│   │                         #        /messages, /saved, /profile, /notifications,
+│   │                         #        /owner/dashboard, /list-your-pg, /admin
+│   ├── src/components/       # Navbar (role-adaptive + theme toggle), Footer, AuthModal
+│   └── src/lib/              # auth-context, theme-context, realtime-store, api, supabase
+├── api/                      # FastAPI (Python 3.12+, SQLAlchemy Async, Alembic, Pydantic)
+│   ├── app/api/v1/           # REST endpoints (/pgs, /owner, /matches, /connections, /messages, /notifications, /admin)
+│   ├── app/core/             # Auth, JWT/Dev-token verification, ASGI RequestIdMiddleware
+│   ├── app/models/           # PostgreSQL SQLAlchemy models
+│   └── app/services/         # Business logic & deterministic roommate matcher
+├── worker/                   # Background async worker (Redis queue & notifications)
 ├── packages/
-│   └── api-client/           # Shared typed TypeScript API client used by apps/web
+│   └── api-client/           # Shared typed TypeScript API client used by web
 ├── infra/
 │   └── docker-compose.yml    # Full 5-service stack: postgres, redis, api, worker, web
 └── README.md
 ```
 
 ### High-Level Request Flow
-1. **Frontend (`apps/web`)**: Next.js client interacts with `realtime-store.ts` for instant cross-tab UI reactivity and calls `packages/api-client` (`NEXT_PUBLIC_API_BASE_URL`, default `http://localhost:8000`) with Bearer JWT/dev tokens.
-2. **Backend (`apps/api`)**: FastAPI validates role permissions (`require_role(UserRole.PG_OWNER)` / `UserRole.USER`), persists state to PostgreSQL via async SQLAlchemy, and emits notification/lead records.
-3. **Worker (`apps/worker`)**: Connects to Redis & PostgreSQL for asynchronous background notification/email jobs.
+1. **Frontend (`web`)**: Next.js client interacts with `realtime-store.ts` for instant cross-tab UI reactivity and calls `packages/api-client` (`NEXT_PUBLIC_API_BASE_URL`, default `http://localhost:8000`) with Bearer JWT/dev tokens.
+2. **Backend (`api`)**: FastAPI validates role permissions (`require_role(UserRole.PG_OWNER)` / `UserRole.USER`), persists state to PostgreSQL via async SQLAlchemy, and emits notification/lead records.
+3. **Worker (`worker`)**: Connects to Redis & PostgreSQL for asynchronous background notification/email jobs.
 
 ---
 
@@ -101,7 +100,7 @@ On Windows, run the API in a separate PowerShell terminal so it can reach Supaba
 direct IPv6 database endpoint:
 
 ```powershell
-cd apps\api
+cd api
 .\.venv\Scripts\Activate.ps1
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
@@ -121,7 +120,7 @@ The Compose command starts these four services:
 
 #### Authentication setup
 
-Apply database changes with `alembic upgrade head` from `apps/api`. Configure the following environment values before enabling these flows. For local API runs, put backend values in `apps/api/.env` (or export them in the shell); for local web runs, put `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `apps/web/.env.local`. Docker Compose reads the root `.env`.
+Apply database changes with `alembic upgrade head` from `api`. Configure the following environment values before enabling these flows. For local API runs, put backend values in `api/.env` (or export them in the shell); for local web runs, put `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `web/.env.local`. Docker Compose reads the root `.env`.
 - `GOOGLE_CLIENT_ID` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID`: the same Google OAuth Web client ID. Add your web app's origins (for example `http://localhost:3000`) in Google Cloud Console.
 - `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD`, and `EMAIL_FROM_ADDRESS`: SMTP delivery for one-hour email-verification links. For Gmail, use an App Password (not your Google account password).
 - `FRONTEND_URL`: public frontend origin used in verification links.
@@ -139,47 +138,47 @@ docker compose --env-file .env -f infra/docker-compose.yml down
 
 #### Prerequisites
 - **Node.js 20+** and **npm**
-- **Python 3.11+** (with virtual environment)
+- **Python 3.12+** (with virtual environment)
 - *(Optional)* PostgreSQL & Redis if running full backend persistence; the frontend also works seamlessly in **Dev/Demo sync mode** even without Supabase keys!
 
-#### 1. Start the FastAPI Backend (`apps/api`)
+#### 1. Start the FastAPI Backend (`api`)
 
 On Windows PowerShell:
 ```powershell
-cd apps\api
+cd api
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -e ".[dev]"
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 On macOS/Linux:
 ```bash
-cd apps/api
+cd api
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -e ".[dev]"
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 Verify backend health at [http://localhost:8000/health](http://localhost:8000/health) or API docs at [http://localhost:8000/docs](http://localhost:8000/docs).
 
-#### 2. Start the Next.js Frontend (`apps/web`)
+#### 2. Start the Next.js Frontend (`web`)
 
 Open a second terminal:
 ```bash
-cd apps/web
+cd web
 npm install
 npm run dev
 ```
 
-> **Note (Windows):** The `dev` and `build` scripts in `apps/web/package.json` intentionally pass `--webpack` (`next dev --webpack` / `next build --webpack`) for full Tailwind v4 stability on Windows.
+> **Note (Windows):** The `dev` and `build` scripts in `web/package.json` intentionally pass `--webpack` (`next dev --webpack` / `next build --webpack`) for full Tailwind v4 stability on Windows.
 
 Open [http://localhost:3000](http://localhost:3000) in your browser!
 
 #### 3. Production Build Check (Frontend)
 ```bash
-cd apps/web
+cd web
 npm run build
 npm run start
 ```

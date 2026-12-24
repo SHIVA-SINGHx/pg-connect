@@ -20,7 +20,7 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@pgconnect/api-client": ["../../packages/api-client/src/index.ts"]
+      "@pgconnect/api-client": ["../packages/api-client/src/index.ts"]
     }
   },
   "include": [

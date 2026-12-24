@@ -31,11 +31,11 @@
 
 ## Phase 1 — Foundation ✅ DONE
 - [x] Initialize git repo
-- [x] Create monorepo root structure (`apps/web`, `apps/api`, `apps/worker`, `packages/api-client`, `infra`)
+- [x] Create monorepo root structure (`web`, `api`, `worker`, `packages/api-client`, `infra`)
 - [x] Create `.env.example`
 - [x] Create `.gitignore`
 - [x] Create `README.md`
-- [x] **Frontend (apps/web)**
+- [x] **Frontend (web)**
   - [x] Scaffold Next.js 16 App Router + TypeScript strict
   - [x] Configure Tailwind CSS v4 with PGConnect design tokens
   - [x] Configure Plus Jakarta Sans font & Material Symbols Outlined
@@ -51,7 +51,7 @@
   - [x] Create `/saved` route (saved favorites)
   - [x] TypeScript type-check passes
   - [x] Next.js build passes (`npm run build` static & PPR compilation)
-- [x] **Backend (apps/api)**
+- [x] **Backend (api)**
   - [x] Scaffold FastAPI project with `pyproject.toml`
   - [x] Configure SQLAlchemy 2.x async + Alembic
   - [x] Configure asyncpg driver
@@ -61,14 +61,14 @@
   - [x] Create complete domain models (users, pg_listings, roommates, interactions)
   - [x] Alembic configuration & migration environment
   - [x] pytest passes (health & root endpoint tests passing 2/2)
-- [x] **Worker (apps/worker)**
+- [x] **Worker (worker)**
   - [x] Scaffold notification worker with `pyproject.toml`
   - [x] ARQ worker entry point & job definitions
   - [x] In-app & safe unconfigured email channel abstractions
   - [x] pytest passes (worker unit tests passing 3/3)
 - [x] **Infra**
   - [x] `infra/docker-compose.yml` (PostgreSQL 16 + Redis 7)
-  - [x] Production Dockerfiles for `apps/api` and `apps/worker`
+  - [x] Production Dockerfiles for `api` and `worker`
   - [x] Shared `packages/api-client/README.md`
 
 ---
