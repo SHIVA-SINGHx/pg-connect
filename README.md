@@ -127,6 +127,20 @@ Apply database changes with `alembic upgrade head` from `api`. Configure the fol
 
 Password registration stays disabled until SMTP is configured; Google sign-in does not need SMTP because Google supplies a verified email claim.
 
+#### Listing photo storage
+
+PG Owner listing photos are uploaded through the authenticated API to Cloudflare R2; image bytes are not stored in PostgreSQL. The API converts JPEG, PNG, and WebP uploads to metadata-free WebP, resizes them to fit within 1920 × 1440 pixels, and stores them with long-lived cache headers. Uploads are limited to 8 images per request, 10 MB per image, and 30 MB total.
+
+Create an R2 bucket, enable public delivery through an R2 public URL or custom domain, and set these server-only values in the root `.env` (Docker) or `api/.env` (local API):
+
+- `R2_ACCOUNT_ID`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_BUCKET_NAME`
+- `R2_PUBLIC_URL` — the HTTPS base URL that serves objects from the bucket
+
+Never put R2 credentials in `NEXT_PUBLIC_*` variables. The API stores only the resulting public image URLs in listing media records.
+
 To stop all containers:
 ```bash
 docker compose --env-file .env -f infra/docker-compose.yml down

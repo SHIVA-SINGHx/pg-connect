@@ -3,11 +3,13 @@ PGConnect API — Owner Portal endpoints.
 """
 
 import uuid
-from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from typing import Annotated, TypedDict
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import require_role
 from app.db.session import get_db
@@ -22,10 +24,82 @@ from app.models.listing import (
 from app.models.user import User, UserRole
 from app.schemas.interaction import InquiryStatusUpdate, OwnerInquiryRead
 from app.schemas.listing import PGListingCreate, PGListingRead, PGListingUpdate
+from app.services.media_storage import (
+    MAX_LISTING_IMAGE_BATCH_BYTES,
+    MAX_LISTING_IMAGE_BYTES,
+    MAX_LISTING_IMAGE_COUNT,
+    InvalidListingImageError,
+    R2NotConfiguredError,
+    R2UploadError,
+    upload_listing_images,
+)
 from app.services.notification_service import NotificationService
 from app.services.pg_service import PGService, serialize_listing
 
 router = APIRouter()
+
+
+class ListingImageUpload(TypedDict):
+    storage_path: str
+    size_bytes: int
+
+
+class ListingImageUploadResponse(TypedDict):
+    images: list[ListingImageUpload]
+
+
+@router.post("/media/images")
+async def upload_owner_listing_images(
+    files: Annotated[list[UploadFile], File(...)],
+    current_user: Annotated[User, Depends(require_role(UserRole.PG_OWNER, UserRole.ADMIN))],
+) -> ListingImageUploadResponse:
+    """Optimize and store owner listing photos in Cloudflare R2."""
+    if not files or len(files) > MAX_LISTING_IMAGE_COUNT:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Upload between 1 and 8 images.",
+        )
+
+    image_data = []
+    total_bytes = 0
+    try:
+        for file in files:
+            content = await file.read(MAX_LISTING_IMAGE_BYTES + 1)
+            if len(content) > MAX_LISTING_IMAGE_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Each image must be no larger than 10 MB.",
+                )
+            total_bytes += len(content)
+            if total_bytes > MAX_LISTING_IMAGE_BATCH_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="The combined image upload must be no larger than 30 MB.",
+                )
+            image_data.append(content)
+
+        images = await run_in_threadpool(upload_listing_images, image_data, current_user.id)
+    except InvalidListingImageError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except R2NotConfiguredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Cloudflare R2 image storage is not configured.",
+        ) from exc
+    except R2UploadError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Image upload failed. Please try again.",
+        ) from exc
+    finally:
+        for file in files:
+            await file.close()
+
+    return {
+        "images": [
+            {"storage_path": image.storage_path, "size_bytes": image.size_bytes} for image in images
+        ]
+    }
 
 
 @router.get("/listings", response_model=list[PGListingRead])

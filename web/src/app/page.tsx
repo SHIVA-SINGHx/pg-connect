@@ -386,6 +386,8 @@ export default function HomePage() {
                   <img
                     src={(pg.media && pg.media[0]?.storage_path) || FALLBACK_IMAGE}
                     alt={pg.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300"
                   />
                   {pg.is_verified && (

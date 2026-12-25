@@ -67,8 +67,9 @@ export class PGConnectClient {
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
+    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
     const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+      ...(!isFormData ? { "Content-Type": "application/json" } : {}),
       ...(options.headers as Record<string, string>),
     };
 
@@ -270,6 +271,16 @@ export class PGConnectClient {
   // --- Owner Operations ---
   owner = {
     getListings: () => this.request<PGListingRead[]>("/api/v1/owner/listings"),
+    uploadListingImages: (files: File[]) => {
+      const body = new FormData();
+      files.forEach((file) => body.append("files", file));
+      return this.request<{
+        images: Array<{ storage_path: string; size_bytes: number }>;
+      }>("/api/v1/owner/media/images", {
+        method: "POST",
+        body,
+      });
+    },
     createListing: (data: PGListingCreate) =>
       this.request<PGListingRead>("/api/v1/owner/listings", {
         method: "POST",

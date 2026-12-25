@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Building2,
   CheckCircle,
@@ -15,8 +16,14 @@ import { api, type RoomTypeCreate } from "@/lib/api";
 import { emitRealtimeSync } from "@/lib/realtime-store";
 import { useAuth } from "@/lib/auth-context";
 
-const DEFAULT_PG_PHOTO =
-  "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80";
+const MAX_LISTING_PHOTOS = 8;
+const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_PHOTO_BATCH_BYTES = 30 * 1024 * 1024;
+
+type SelectedPhoto = {
+  file: File;
+  previewUrl: string;
+};
 
 export default function ListYourPGPage() {
   const { user, role, isOwner, isAdmin } = useAuth();
@@ -25,6 +32,9 @@ export default function ListYourPGPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [createdId, setCreatedId] = useState<string>("");
+  const [selectedPhotos, setSelectedPhotos] = useState<SelectedPhoto[]>([]);
+  const [submitStatus, setSubmitStatus] = useState("");
+  const previewUrls = useRef<string[]>([]);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -46,14 +56,54 @@ export default function ListYourPGPage() {
     hasAC: true,
     hasHousekeeping: true,
     hasSecurity: true,
-    photoUrl: DEFAULT_PG_PHOTO,
   });
 
-  useEffect(() => {
-    if (user && !formData.name) {
-      setFormData((prev) => ({ ...prev }));
+  useEffect(
+    () => () => previewUrls.current.forEach((url) => URL.revokeObjectURL(url)),
+    []
+  );
+
+  const handlePhotoSelection = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = "";
+    if (files.length === 0) return;
+
+    if (files.length > MAX_LISTING_PHOTOS) {
+      setErrorMsg(`Choose no more than ${MAX_LISTING_PHOTOS} photos.`);
+      return;
     }
-  }, [user, formData.name]);
+
+    if (
+      files.some(
+        (file) =>
+          !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+          file.size > MAX_PHOTO_SIZE_BYTES
+      )
+    ) {
+      setErrorMsg("Use JPEG, PNG, or WebP photos that are each no larger than 10 MB.");
+      return;
+    }
+
+    if (files.reduce((total, file) => total + file.size, 0) > MAX_PHOTO_BATCH_BYTES) {
+      setErrorMsg("The combined photo upload must be no larger than 30 MB.");
+      return;
+    }
+
+    setErrorMsg("");
+    previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    const photos = files.map((file) => ({ file, previewUrl: URL.createObjectURL(file) }));
+    previewUrls.current = photos.map((photo) => photo.previewUrl);
+    setSelectedPhotos(photos);
+  };
+
+  const removePhoto = (index: number) => {
+    const photo = selectedPhotos[index];
+    if (!photo) return;
+
+    URL.revokeObjectURL(photo.previewUrl);
+    previewUrls.current = previewUrls.current.filter((url) => url !== photo.previewUrl);
+    setSelectedPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index));
+  };
 
   if (!isOwner && !isAdmin) {
     return (
@@ -101,6 +151,17 @@ export default function ListYourPGPage() {
     setSubmitting(true);
 
     try {
+      setSubmitStatus(
+        selectedPhotos.length > 0
+          ? `Uploading ${selectedPhotos.length} ${selectedPhotos.length === 1 ? "photo" : "photos"}...`
+          : "Publishing listing..."
+      );
+      const uploadedImages =
+        selectedPhotos.length > 0
+          ? await api.owner.uploadListingImages(selectedPhotos.map((photo) => photo.file))
+          : { images: [] };
+
+      setSubmitStatus("Publishing listing...");
       const roomTypes: RoomTypeCreate[] = [];
       const single = parseInt(formData.singleRent, 10);
       const twin = parseInt(formData.twinRent, 10);
@@ -170,13 +231,11 @@ export default function ListYourPGPage() {
         gender_preference: formData.gender,
         room_types: roomTypes,
         amenities,
-        media: [
-          {
-            media_type: "IMAGE",
-            storage_path: formData.photoUrl.trim() || DEFAULT_PG_PHOTO,
-            sort_order: 0,
-          },
-        ],
+        media: uploadedImages.images.map((image, index) => ({
+          media_type: "IMAGE",
+          storage_path: image.storage_path,
+          sort_order: index,
+        })),
       });
 
       setCreatedId(created.id);
@@ -186,6 +245,7 @@ export default function ListYourPGPage() {
       setErrorMsg(err instanceof Error ? err.message : "Failed to publish PG listing.");
     } finally {
       setSubmitting(false);
+      setSubmitStatus("");
     }
   };
 
@@ -494,16 +554,50 @@ export default function ListYourPGPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-on-surface-variant mb-1 flex items-center gap-1.5">
-                <ImageIcon className="w-3.5 h-3.5 text-primary" /> Cover Photo URL
+              <label
+                htmlFor="listing-photos"
+                className="block text-xs font-semibold text-on-surface-variant mb-1 flex items-center gap-1.5"
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-primary" /> Property Photos
               </label>
               <input
-                type="url"
-                value={formData.photoUrl}
-                onChange={(e) => setFormData({ ...formData, photoUrl: e.target.value })}
-                placeholder="https://..."
-                className="w-full px-4 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-xs text-on-surface focus:outline-none focus:border-primary"
+                id="listing-photos"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                onChange={handlePhotoSelection}
+                className="block w-full text-xs text-on-surface-variant file:mr-3 file:rounded-lg file:border-0 file:bg-primary-fixed file:px-3 file:py-2 file:text-xs file:font-bold file:text-primary"
               />
+              <p className="mt-1 text-[11px] text-on-surface-variant">
+                Up to 8 JPEG, PNG, or WebP photos; 10 MB each. Photos are resized and optimized on upload.
+              </p>
+              {selectedPhotos.length > 0 && (
+                <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {selectedPhotos.map((photo, index) => (
+                    <div
+                      key={`${photo.file.name}-${index}`}
+                      className="relative aspect-square overflow-hidden rounded-xl border border-border-subtle"
+                    >
+                      <Image
+                        src={photo.previewUrl}
+                        alt={`Selected property photo ${index + 1}`}
+                        width={320}
+                        height={320}
+                        unoptimized
+                        className="h-full w-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Remove photo ${index + 1}`}
+                        onClick={() => removePhoto(index)}
+                        className="absolute right-1 top-1 rounded-lg bg-black/70 px-2 py-1 text-[10px] font-bold text-white"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>
@@ -533,7 +627,7 @@ export default function ListYourPGPage() {
                 className="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <ShieldCheck className="w-4 h-4" />
-                <span>{submitting ? "Publishing..." : "Publish PG"}</span>
+                <span>{submitting ? submitStatus || "Publishing..." : "Publish PG"}</span>
               </button>
             </div>
           </div>

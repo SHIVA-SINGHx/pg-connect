@@ -262,7 +262,13 @@ function PGDetailContent() {
 
       {/* Gallery */}
       <div className="relative h-72 md:h-96 lg:h-[420px] overflow-hidden bg-surface-muted">
-        <img src={photos[currentPhoto]} alt={pg.name} className="w-full h-full object-cover" />
+        <img
+          src={photos[currentPhoto]}
+          alt={pg.name}
+          decoding="async"
+          fetchPriority="high"
+          className="w-full h-full object-cover"
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
         <button
           onClick={() => router.back()}

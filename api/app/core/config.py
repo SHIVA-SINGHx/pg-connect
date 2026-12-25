@@ -60,6 +60,13 @@ class Settings(BaseSettings):
     supabase_service_role_key: str = ""
     supabase_storage_bucket_pg_media: str = "pg-media"
 
+    # ---- Cloudflare R2 --------------------------------------
+    r2_account_id: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket_name: str = ""
+    r2_public_url: str = ""
+
     # ---- Email ----------------------------------------------
     email_smtp_host: str = ""
     email_smtp_port: int = 587
